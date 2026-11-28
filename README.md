@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Настолочка
 
-## Getting Started
+Магазин настільних ігор для покупців в Україні.
 
-First, run the development server:
+## Технології
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Next.js App Router і React з серверним рендерингом
+- TypeScript зі строгим режимом
+- Tailwind CSS 4
+- ESLint
+
+## Структура `src/`
+
+```text
+app/                  маршрути, layouts і сторінки
+components/           узгоджувач вітрини й спільні компоненти інтерфейсу
+features/
+  admin/              керування товарами та замовленнями
+  cart/               кошик
+  catalog/            каталог, пошук і фільтри
+  checkout/           оформлення замовлення
+  store/              типи стану вітрини
+  admin/              демо-адмінпанель
+lib/                  спільні утиліти та інтеграції
+types/                спільні типи TypeScript
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Маршрути Next.js розміщуються в `src/app/`. Доменну логіку та компоненти окремих функцій зберігаємо у відповідних `src/features/*`, а повторно використовувані компоненти — у `src/components/`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Alias `@/*` вказує на `src/*`, наприклад: `import { something } from "@/lib/something"`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Запуск
 
-## Learn More
+Потрібен Node.js 20.9 або новіший.
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Перевірки перед комітом:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
 
-## Deploy on Vercel
+Інтеграції оплати, доставки та база даних поки не підключені: їхні провайдери варто обрати до реалізації відповідних функцій.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Демоадмінпанель доступна за маршрутом `/admin`. Її товари, замовлення й аналітика — демонстраційні; зміни не зберігаються та не впливають на вітрину.

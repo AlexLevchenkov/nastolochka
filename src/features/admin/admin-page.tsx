@@ -1,0 +1,245 @@
+"use client";
+
+import { useState } from "react";
+import { Icon } from "@/components/store/icon";
+import { games } from "@/features/catalog/data";
+import { AdminHeader } from "./components/admin-header";
+import { AdminSidebar } from "./components/admin-sidebar";
+import { CategoriesPanel } from "./components/categories-panel";
+import { OrderDetails, OrdersPanel } from "./components/orders-panel";
+import { OverviewPanel } from "./components/overview-panel";
+import { ProductsPanel } from "./components/products-panel";
+import { SettingsPanel } from "./components/settings-panel";
+import { demoOrders } from "./data";
+import type { AdminOrder, AdminProduct, AdminSection } from "./types";
+
+const initialProducts: AdminProduct[] = games.map((game) => ({
+  id: game.id,
+  name: game.name,
+  category: game.category,
+  price: game.price,
+  color: game.color,
+  ink: game.ink,
+  badge: game.badge,
+}));
+
+const initialOrders: AdminOrder[] = demoOrders.map((order) => {
+  const game = initialProducts.find((product) => product.id === order.product);
+  if (!game) {
+    throw new Error(
+      `Demo order ${order.id} references missing product ${order.product}.`,
+    );
+  }
+  return {
+    ...order,
+    game,
+    total: game.price * order.quantity,
+  };
+});
+
+const primaryButton =
+  "flex min-h-12 items-center gap-2 rounded-lg bg-[#354e3a] px-5 text-sm font-medium text-white hover:bg-[#263f2b] focus-visible:ring-2";
+
+export function AdminPage() {
+  const [page, setPage] = useState<AdminSection>("overview");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("Усі категорії");
+  const [status, setStatus] = useState("Усі статуси");
+  const [editing, setEditing] = useState<AdminProduct | null>(null);
+  const [previewProducts, setPreviewProducts] =
+    useState<AdminProduct[]>(initialProducts);
+  const [message, setMessage] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
+
+  const categories = [...new Set(previewProducts.map((product) => product.category))];
+
+  const orders = initialOrders;
+
+  const filteredOrders = orders.filter(
+    (order) =>
+      (status === "Усі статуси" || order.status === status) &&
+      `${order.id} ${order.customer}`
+        .toLocaleLowerCase("uk-UA")
+        .includes(query.toLocaleLowerCase("uk-UA")),
+  );
+  const revenue = orders.reduce((sum, order) => sum + order.total, 0);
+  const dailyRevenue = Array.from({ length: 7 }, (_, day) =>
+    orders
+      .filter((order) => order.day === day)
+      .reduce((sum, order) => sum + order.total, 0),
+  );
+  const maxDailyRevenue = Math.max(...dailyRevenue, 1);
+  const currentOrder = orders.find((order) => order.id === selectedOrder);
+
+  function navigate(nextPage: AdminSection) {
+    setPage(nextPage);
+    setQuery("");
+    setEditing(null);
+    setSelectedOrder(null);
+    setMessage("");
+  }
+
+  function startNewProduct() {
+    setPage("products");
+    setEditing({
+      id: Math.max(0, ...previewProducts.map((product) => product.id)) + 1,
+      name: "",
+      category: categories[0] ?? "",
+      price: 500,
+      color: "#d7ded1",
+      ink: "#284f45",
+    });
+  }
+
+  function saveProduct(product: AdminProduct) {
+    setPreviewProducts((previous) =>
+      previous.some((item) => item.id === product.id)
+        ? previous.map((item) => (item.id === product.id ? product : item))
+        : [...previous, product],
+    );
+    setEditing(null);
+    setMessage(
+      "Вигляд товару оновлено лише в макеті. Каталог магазину не змінено.",
+    );
+  }
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-[#f5f6f0] font-sans text-[#303d30] lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+      <AdminSidebar
+        page={page}
+        newOrders={orders.filter((order) => order.status === "Нове").length}
+        onNavigate={navigate}
+      />
+      <div className="min-w-0">
+        <AdminHeader page={page} />
+        <main className="mx-auto max-w-[1440px] p-5 md:p-8 xl:p-10">
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="mb-2 text-xs font-semibold tracking-[.16em] text-[#768068]">
+                NASTOLOCHKA ADMIN
+              </p>
+              <h1 className="font-serif text-3xl md:text-4xl">
+                {page === "overview"
+                  ? "Все починається з гарної гри."
+                  : {
+                      products: "Товари",
+                      orders: "Замовлення",
+                      categories: "Категорії",
+                      settings: "Налаштування",
+                      overview: "Огляд магазину",
+                    }[page]}
+              </h1>
+              <p className="mt-3 text-sm text-[#68745e]">
+                {page === "overview"
+                  ? "Ось як виглядають справи вашого магазину."
+                  : "Демонстраційний інтерфейс керування магазином."}
+              </p>
+            </div>
+            <button onClick={startNewProduct} className={primaryButton}>
+              <Icon name="plus" />
+              Додати товар
+            </button>
+          </div>
+
+          <div className="mb-7 flex items-start gap-3 rounded-xl border border-[#e2dac9] bg-[#f8f1e5] px-4 py-3 text-sm leading-6 text-[#756044]">
+            <span className="mt-1">
+              <Icon name="sun" />
+            </span>
+            Візуальний макет: замовлення й аналітика вигадані. Зміни товарів
+            тимчасові та не змінюють магазин.
+          </div>
+
+          {message && (
+            <div
+              role="status"
+              className="mb-5 flex items-center justify-between gap-3 rounded-lg bg-[#e1ead8] px-4 py-2 text-sm"
+            >
+              {message}
+              <button
+                aria-label="Закрити повідомлення"
+                onClick={() => setMessage("")}
+                className="min-h-11 w-11"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
+          {page === "overview" && (
+            <OverviewPanel
+              products={previewProducts}
+              orders={orders}
+              categories={categories}
+              revenue={revenue}
+              daily={dailyRevenue}
+              maxDaily={maxDailyRevenue}
+            />
+          )}
+
+          {(page === "overview" || page === "orders") && (
+            <OrdersPanel
+              page={page}
+              orders={filteredOrders}
+              query={query}
+              status={status}
+              onSetQuery={setQuery}
+              onSetStatus={setStatus}
+              onNavigate={navigate}
+              onSelectOrder={(id) => {
+                setPage("orders");
+                setSelectedOrder(id);
+              }}
+            />
+          )}
+
+          {page === "orders" && currentOrder && (
+            <OrderDetails
+              order={currentOrder}
+              onClose={() => setSelectedOrder(null)}
+            />
+          )}
+
+          {page === "products" && (
+            <ProductsPanel
+              products={previewProducts}
+              categories={categories}
+              query={query}
+              category={category}
+              editing={editing}
+              onSetQuery={setQuery}
+              onSetCategory={setCategory}
+              onSetEditing={setEditing}
+              onSave={saveProduct}
+            />
+          )}
+
+          {page === "categories" && (
+            <CategoriesPanel
+              products={previewProducts}
+              categories={categories}
+              onOpenCategory={(selectedCategory) => {
+                navigate("products");
+                setCategory(selectedCategory);
+              }}
+            />
+          )}
+
+          {page === "settings" && (
+            <SettingsPanel
+              onSubmit={() =>
+                setMessage(
+                  "Попередній перегляд налаштувань. Реальні параметри магазину не змінено.",
+                )
+              }
+            />
+          )}
+
+          <footer className="mt-8 flex flex-wrap justify-between gap-3 border-t border-[#dfe4d5] pt-5 text-xs text-[#69755e]">
+            <p>Nastolochka · Створено для часу разом</p>
+            <p>Дизайн-прототип · Без збереження даних</p>
+          </footer>
+        </main>
+      </div>
+    </div>
+  );
+}
