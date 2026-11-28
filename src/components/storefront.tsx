@@ -7,13 +7,15 @@ import { CartView } from "@/features/cart/cart-view";
 import { CatalogView } from "@/features/catalog/components/catalog-view";
 import { ProductDetail } from "@/features/catalog/components/product-detail";
 import { StoreHero } from "@/features/catalog/components/store-hero";
-import { games } from "@/features/catalog/data";
 import { includesTwoPlayers } from "@/features/catalog/format";
 import type { CartItems, Game } from "@/features/catalog/types";
 import type { StoreView } from "@/features/store/types";
+import { mockDb } from "@/lib/mock-db";
+import { useMockDatabase } from "@/lib/use-mock-database";
 
 const cartChangeEvent = "nastolochka-cart-change";
 let memoryCartSnapshot = "";
+const catalogSettings = mockDb.catalogSettings.get();
 
 function subscribeToCart(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -40,7 +42,7 @@ function getServerCartSnapshot() {
   return "";
 }
 
-function readCart(value: string | null): CartItems {
+function readCart(value: string | null, games: Game[]): CartItems {
   if (!value) {
     return {};
   }
@@ -63,15 +65,16 @@ function readCart(value: string | null): CartItems {
 }
 
 export function Storefront() {
+  const { products: games, settings } = useMockDatabase();
   const [view, setView] = useState<StoreView>("shop");
-  const [category, setCategory] = useState("Усі ігри");
+  const [category, setCategory] = useState(catalogSettings.allCategoryName);
   const [query, setQuery] = useState("");
-  const [maxPrice, setMaxPrice] = useState(3000);
+  const [maxPrice, setMaxPrice] = useState(catalogSettings.defaultMaximumPrice);
   const [players, setPlayers] = useState(false);
   const [sale, setSale] = useState(false);
   const [sort, setSort] = useState("popular");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selected, setSelected] = useState<Game>(games[0]);
+  const [selectedId, setSelectedId] = useState(games[0]?.id ?? 0);
   const [notice, setNotice] = useState("");
   const [likes, setLikes] = useState<number[]>([]);
   const cartSnapshot = useSyncExternalStore(
@@ -81,13 +84,14 @@ export function Storefront() {
   );
   const cart = useMemo(() => {
     try {
-      return readCart(cartSnapshot || null);
+      return readCart(cartSnapshot || null, games);
     } catch {
       return {};
     }
-  }, [cartSnapshot]);
+  }, [cartSnapshot, games]);
 
   const count = games.reduce((sum, game) => sum + (cart[game.id] ?? 0), 0);
+  const selected = games.find((game) => game.id === selectedId);
 
   function saveCart(next: CartItems) {
     memoryCartSnapshot = JSON.stringify(next);
@@ -119,8 +123,8 @@ export function Storefront() {
   }
 
   function resetFilters() {
-    setCategory("Усі ігри");
-    setMaxPrice(3000);
+    setCategory(catalogSettings.allCategoryName);
+    setMaxPrice(catalogSettings.defaultMaximumPrice);
     setSale(false);
     setPlayers(false);
     setQuery("");
@@ -131,7 +135,8 @@ export function Storefront() {
       games
         .filter(
           (game) =>
-            (category === "Усі ігри" || game.category === category) &&
+            (category === catalogSettings.allCategoryName ||
+              game.category === category) &&
             game.name.toLocaleLowerCase("uk-UA").includes(query.toLocaleLowerCase("uk-UA")) &&
             game.price <= maxPrice &&
             (!sale || game.oldPrice !== undefined) &&
@@ -145,11 +150,11 @@ export function Storefront() {
               ? second.price - first.price
               : first.id - second.id,
         ),
-    [category, query, maxPrice, sale, players, sort, view, likes],
+    [games, category, query, maxPrice, sale, players, sort, view, likes],
   );
 
   function openGame(game: Game) {
-    setSelected(game);
+    setSelectedId(game.id);
     setView("product");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -157,6 +162,8 @@ export function Storefront() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#faf9f5] font-sans text-[#2c352d] selection:bg-[#f1c6b3]">
       <StoreHeader
+        storeName={settings.storeName}
+        allGamesLabel={catalogSettings.allCategoryName}
         count={count}
         query={query}
         onSearch={(value) => {
@@ -190,7 +197,7 @@ export function Storefront() {
           <span>/</span>
           <span className="text-[#374535]">
             {view === "product"
-              ? selected.name
+              ? selected?.name ?? "Товар"
               : view === "cart"
                 ? "Кошик"
                 : view === "categories"
@@ -204,13 +211,14 @@ export function Storefront() {
         {view === "shop" &&
           !query &&
           !sale &&
-          category === "Усі ігри" && <StoreHero />}
+          category === catalogSettings.allCategoryName && <StoreHero games={games} />}
 
         {(view === "shop" ||
           view === "categories" ||
           view === "favorites") && (
           <CatalogView
             games={filteredGames}
+            allGames={games}
             view={view}
             category={category}
             sale={sale}
@@ -239,7 +247,7 @@ export function Storefront() {
           />
         )}
 
-        {view === "product" && (
+        {view === "product" && selected && (
           <ProductDetail
             game={selected}
             onBack={() => setView("shop")}
@@ -249,6 +257,7 @@ export function Storefront() {
 
         {view === "cart" && (
           <CartView
+            games={games}
             cart={cart}
             update={updateCart}
             clear={() => saveCart({})}
@@ -262,7 +271,11 @@ export function Storefront() {
 
       </main>
 
-      <StoreFooter />
+      <StoreFooter
+        storeName={settings.storeName}
+        slogan={settings.slogan}
+        contactEmail={settings.contactEmail}
+      />
 
       {notice && (
         <div

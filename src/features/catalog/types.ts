@@ -20,6 +20,7 @@ export type Category = {
   name: string;
   icon: "grid" | "home" | "crown" | "users" | "heart" | "sun";
   detail: string;
+  color: string;
 };
 
 export type CartItems = Record<number, number>;

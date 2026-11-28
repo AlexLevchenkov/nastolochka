@@ -1,4 +1,7 @@
+import { mockDb } from "@/lib/mock-db";
 import type { Game } from "../types";
+
+const coverImprint = mockDb.settings.get().coverImprint;
 
 export function GameCover({ game }: { game: Game }) {
   return (
@@ -63,7 +66,7 @@ export function GameCover({ game }: { game: Game }) {
         )}
       </svg>
       <div className="flex justify-between gap-1 px-[8%] py-[6%] text-xs font-bold">
-        <span>woodland</span>
+        <span>{coverImprint}</span>
         <span>{game.age}</span>
       </div>
       <div className="pointer-events-none absolute inset-y-0 left-0 w-[5%] border-r border-white/20 bg-white/15" />

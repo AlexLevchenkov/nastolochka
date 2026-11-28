@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/store/icon";
+import { mockDb } from "@/lib/mock-db";
 import { formatAdminMoney } from "../data";
 import type { AdminProduct } from "../types";
 import { StatusBadge } from "./status-badge";
@@ -9,6 +10,7 @@ const buttonClass =
   "flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#dce0d3] bg-white px-4 text-sm transition hover:bg-[#eff2e8] focus-visible:ring-2 focus-visible:ring-[#72845f]";
 const inputClass =
   "min-h-11 w-full min-w-0 rounded-lg border border-[#dce0d3] bg-[#fafbf7] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#72845f]";
+const allCategoriesLabel = mockDb.adminDefaults.get().allCategoriesLabel;
 
 export function ProductsPanel({
   products,
@@ -34,7 +36,7 @@ export function ProductsPanel({
   const filteredProducts = products.filter(
     (product) =>
       product.name.toLocaleLowerCase("uk-UA").includes(query.toLocaleLowerCase("uk-UA")) &&
-      (category === "Усі категорії" || product.category === category),
+      (category === allCategoriesLabel || product.category === category),
   );
 
   return (
@@ -51,7 +53,6 @@ export function ProductsPanel({
             {products.some((product) => product.id === editing.id)
               ? "Редагування товару"
               : "Новий товар"}{" "}
-            <span className="text-sm text-[#69755e]">· демо</span>
           </h2>
           <div className="grid gap-4 md:grid-cols-3">
             <label className="text-sm">
@@ -97,7 +98,7 @@ export function ProductsPanel({
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
             <button className={`${buttonClass} font-semibold`}>
-              Застосувати в макеті
+              Зберегти зміни
             </button>
             <button
               type="button"
@@ -131,7 +132,7 @@ export function ProductsPanel({
             onChange={(event) => onSetCategory(event.target.value)}
             className={`${inputClass} md:max-w-52`}
           >
-            {["Усі категорії", ...categories].map((item) => (
+            {[allCategoriesLabel, ...categories].map((item) => (
               <option key={item}>{item}</option>
             ))}
           </select>

@@ -7,7 +7,15 @@ const benefits = [
   ["sun", "Українською — цікавіше", "Граємо своєю мовою"],
 ] as const;
 
-export function StoreFooter() {
+export function StoreFooter({
+  storeName,
+  slogan,
+  contactEmail,
+}: {
+  storeName: string;
+  slogan: string;
+  contactEmail: string;
+}) {
   return (
     <>
       <section className="mt-16 grid gap-5 border-y border-[#e2e3d9] py-7 md:grid-cols-3">
@@ -25,9 +33,15 @@ export function StoreFooter() {
         <div className="mx-auto flex max-w-[1312px] flex-wrap justify-between gap-6">
           <div>
             <span className="font-serif text-2xl font-bold">
-              Nastolochka<span className="text-[#bc654c]">.</span>
+              {storeName}<span className="text-[#bc654c]">.</span>
             </span>
-            <p className="mt-2 text-[#68715f]">Місце, де починається гра.</p>
+            <p className="mt-2 text-[#68715f]">{slogan}</p>
+            <a
+              href={`mailto:${contactEmail}`}
+              className="mt-2 inline-block text-xs text-[#68715f] underline underline-offset-4"
+            >
+              {contactEmail}
+            </a>
           </div>
           <div className="flex items-end gap-5">
             <Link

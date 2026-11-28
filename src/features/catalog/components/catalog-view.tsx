@@ -1,10 +1,14 @@
 import { Icon } from "@/components/store/icon";
-import { categories, games as allGames } from "../data";
+import { mockDb } from "@/lib/mock-db";
 import type { Game } from "../types";
 import { GameCard } from "./game-card";
 
+const categories = mockDb.categories.findAll();
+const catalogSettings = mockDb.catalogSettings.get();
+
 export function CatalogView({
   games,
+  allGames,
   view,
   category,
   sale,
@@ -26,6 +30,7 @@ export function CatalogView({
   onToggleFavorite,
 }: {
   games: Game[];
+  allGames: Game[];
   view: "shop" | "categories" | "favorites";
   category: string;
   sale: boolean;
@@ -66,7 +71,7 @@ export function CatalogView({
                   ? "Обрані ігри"
                   : sale
                     ? "Ігри зі знижкою"
-                    : category === "Усі ігри"
+                    : category === catalogSettings.allCategoryName
                       ? "Магазин ігор"
                       : category}
               </h2>
@@ -99,6 +104,7 @@ export function CatalogView({
 
           <div className="grid items-start gap-8 lg:grid-cols-[218px_minmax(0,1fr)]">
             <FilterPanel
+              allGames={allGames}
               category={category}
               sale={sale}
               players={players}
@@ -191,12 +197,12 @@ function CategoryDirectory({
       <h1 className="font-serif text-4xl">Кожному — своя гра</h1>
       <p className="mt-3 text-[#65695e]">Оберіть настрій для наступного вечора.</p>
       <div className="mt-8 grid gap-5 md:grid-cols-3">
-        {categories.slice(1).map((item, index) => (
+        {categories.slice(1).map((item) => (
           <button
             key={item.name}
             onClick={() => onChoose(item.name)}
             className="flex min-h-44 items-center gap-6 rounded-2xl p-8 text-left hover:shadow-md focus-visible:ring-2"
-            style={{ background: ["#d7ded1", "#a9c2cf", "#dca876", "#b5b1d5", "#a8c3bb"][index] }}
+            style={{ background: item.color }}
           >
             <Icon name={item.icon} />
             <div>
@@ -212,6 +218,7 @@ function CategoryDirectory({
 }
 
 function FilterPanel({
+  allGames,
   category,
   sale,
   players,
@@ -224,6 +231,7 @@ function FilterPanel({
   onReset,
   onChooseCategory,
 }: {
+  allGames: Game[];
   category: string;
   sale: boolean;
   players: boolean;
@@ -258,13 +266,17 @@ function FilterPanel({
               type="checkbox"
               checked={category === item.name}
               onChange={() =>
-                onSetCategory(category === item.name ? "Усі ігри" : item.name)
+                onSetCategory(
+                  category === item.name
+                    ? catalogSettings.allCategoryName
+                    : item.name,
+                )
               }
               className="accent-[#d77d61] h-4 w-4 shrink-0"
             />
             {item.name}
             <span className="ml-auto text-xs text-[#777b6e]">
-              {item.name === "Усі ігри"
+              {item.name === catalogSettings.allCategoryName
                 ? allGames.length
                 : allGames.filter((game) => game.category === item.name).length}
             </span>
@@ -285,9 +297,9 @@ function FilterPanel({
         <input
           aria-label="Максимальна ціна"
           type="range"
-          min="500"
-          max="3000"
-          step="50"
+          min={catalogSettings.minimumPrice}
+          max={catalogSettings.maximumPrice}
+          step={catalogSettings.priceStep}
           value={maxPrice}
           onChange={(event) => onSetMaxPrice(Number(event.target.value))}
           className="block h-5 w-full min-w-0 accent-[#41573f]"

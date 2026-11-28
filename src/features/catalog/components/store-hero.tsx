@@ -1,8 +1,8 @@
 import { Icon } from "@/components/store/icon";
-import { games } from "../data";
+import type { Game } from "../types";
 import { GameCover } from "./game-cover";
 
-export function StoreHero() {
+export function StoreHero({ games }: { games: Game[] }) {
   return (
     <section className="relative mb-10 grid min-h-[325px] overflow-hidden rounded-2xl bg-[#f0d6c8] md:grid-cols-[1.1fr_1fr]">
       <div className="relative z-10 px-7 py-9 md:px-10 md:py-11">

@@ -2,12 +2,10 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/store/icon";
-import { games } from "@/features/catalog/data";
 import { formatMoney } from "@/features/catalog/format";
 import type { CartItems, Game } from "@/features/catalog/types";
 import { GameCover } from "@/features/catalog/components/game-cover";
-
-type DeliveryMethod = "post" | "pickup";
+import { mockDb, type DeliveryMethod } from "@/lib/mock-db";
 
 type SavedOrder = {
   id: string;
@@ -15,12 +13,14 @@ type SavedOrder = {
 };
 
 export function CartView({
+  games,
   cart,
   update,
   clear,
   open,
   shop,
 }: {
+  games: Game[];
   cart: CartItems;
   update: (id: number, delta: number) => void;
   clear: () => void;
@@ -30,7 +30,7 @@ export function CartView({
   const [checkout, setCheckout] = useState(false);
   const [delivery, setDelivery] = useState<DeliveryMethod>("post");
   const [promo, setPromo] = useState("");
-  const [discountOn, setDiscountOn] = useState(false);
+  const [discountPercent, setDiscountPercent] = useState(0);
   const [promoMessage, setPromoMessage] = useState("");
   const [saved, setSaved] = useState<SavedOrder | null>(null);
   const [error, setError] = useState("");
@@ -46,11 +46,18 @@ export function CartView({
       sum + ((game.oldPrice ?? game.price) - game.price) * cart[game.id],
     0,
   );
-  const discount = discountOn ? Math.round(subtotal * 0.1) : 0;
-  const shipping = delivery === "pickup" || subtotal - discount >= 3000 ? 0 : 90;
+  const discount = Math.round((subtotal * discountPercent) / 100);
+  const deliveryOption = mockDb.delivery.findById(delivery);
+  const shipping =
+    deliveryOption.freeFrom !== undefined &&
+    subtotal - discount >= deliveryOption.freeFrom
+      ? 0
+      : deliveryOption.price;
   const total = subtotal - discount + shipping;
+  const examplePromotion = mockDb.promotions.getExample();
   const inputClass =
     "mt-2 min-h-12 w-full min-w-0 rounded-lg border border-[#d7dacd] bg-[#faf9f5] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#708363]";
+  const checkoutExamples = mockDb.checkoutExamples.get();
 
   if (saved) {
     return (
@@ -240,7 +247,7 @@ export function CartView({
                       required
                       minLength={2}
                       maxLength={120}
-                      placeholder="Олена Коваленко"
+                      placeholder={checkoutExamples.name}
                       className={inputClass}
                     />
                   </label>
@@ -252,7 +259,7 @@ export function CartView({
                       required
                       minLength={10}
                       maxLength={120}
-                      placeholder="+380 67 123 45 67"
+                      placeholder={checkoutExamples.phone}
                       className={inputClass}
                     />
                   </label>
@@ -264,7 +271,7 @@ export function CartView({
                       required
                       minLength={2}
                       maxLength={120}
-                      placeholder="hello@example.com"
+                      placeholder={checkoutExamples.email}
                       className={inputClass}
                     />
                   </label>
@@ -276,7 +283,7 @@ export function CartView({
                       required
                       minLength={2}
                       maxLength={120}
-                      placeholder="Київ"
+                      placeholder={checkoutExamples.city}
                       className={inputClass}
                     />
                   </label>
@@ -287,7 +294,7 @@ export function CartView({
                     <input
                       name="branch"
                       required
-                      placeholder="Наприклад, відділення № 12"
+                      placeholder={checkoutExamples.branch}
                       maxLength={150}
                       className={inputClass}
                     />
@@ -335,22 +342,23 @@ export function CartView({
             subtotal={subtotal}
             savings={savings}
             discount={discount}
-            discountOn={discountOn}
+            discountPercent={discountPercent}
             shipping={shipping}
             total={total}
             delivery={delivery}
             promo={promo}
+            examplePromotion={examplePromotion}
             promoMessage={promoMessage}
             checkout={checkout}
             onSetDelivery={setDelivery}
             onSetPromo={setPromo}
             onApplyPromo={() => {
-              const valid = promo.trim().toUpperCase() === "NASTO10";
-              setDiscountOn(valid);
+              const promotion = mockDb.promotions.findByCode(promo);
+              setDiscountPercent(promotion?.discountPercent ?? 0);
               setPromoMessage(
-                valid
-                  ? "Знижку 10% застосовано"
-                  : "Промокод не знайдено. Спробуйте NASTO10.",
+                promotion
+                  ? `Знижку ${promotion.discountPercent}% застосовано`
+                  : `Промокод не знайдено. Спробуйте ${examplePromotion.code}.`,
               );
             }}
             onCheckout={() => {
@@ -369,11 +377,12 @@ function OrderSummary({
   subtotal,
   savings,
   discount,
-  discountOn,
+  discountPercent,
   shipping,
   total,
   delivery,
   promo,
+  examplePromotion,
   promoMessage,
   checkout,
   onSetDelivery,
@@ -385,11 +394,12 @@ function OrderSummary({
   subtotal: number;
   savings: number;
   discount: number;
-  discountOn: boolean;
+  discountPercent: number;
   shipping: number;
   total: number;
   delivery: DeliveryMethod;
   promo: string;
+  examplePromotion: { code: string; discountPercent: number };
   promoMessage: string;
   checkout: boolean;
   onSetDelivery: (method: DeliveryMethod) => void;
@@ -411,9 +421,9 @@ function OrderSummary({
             <dd>{formatMoney(savings)}</dd>
           </div>
         )}
-        {discountOn && (
+        {discountPercent > 0 && (
           <div className="flex justify-between gap-3">
-            <dt>Промокод −10%</dt>
+            <dt>Промокод −{discountPercent}%</dt>
             <dd>−{formatMoney(discount)}</dd>
           </div>
         )}
@@ -422,26 +432,23 @@ function OrderSummary({
       <fieldset className="mt-6 min-w-0 border-t border-[#d7dccd] pt-5">
         <legend className="sr-only">Спосіб доставки</legend>
         <p className="text-sm font-semibold">Доставка</p>
-        {([
-          ["post", "Нова пошта", "90 ₴ · безкоштовно від 3 000 ₴"],
-          ["pickup", "Самовивіз", "Безкоштовно · демоваріант"],
-        ] as const).map(([value, label, note]) => (
+        {mockDb.delivery.findAll().map((option) => (
           <label
-            key={value}
+            key={option.id}
             className="mt-3 flex min-h-11 cursor-pointer items-start gap-2 text-sm"
           >
             <input
               type="radio"
               name="delivery"
-              value={value}
-              checked={delivery === value}
-              onChange={() => onSetDelivery(value)}
+              value={option.id}
+              checked={delivery === option.id}
+              onChange={() => onSetDelivery(option.id)}
               className="mt-1 h-4 w-4 shrink-0 accent-[#41573f]"
             />
             <span>
-              {label}
+              {option.label}
               <span className="mt-1 block text-xs leading-5 text-[#62695b]">
-                {note}
+                {option.note}
               </span>
             </span>
           </label>
@@ -463,7 +470,7 @@ function OrderSummary({
             id="promo"
             value={promo}
             onChange={(event) => onSetPromo(event.target.value)}
-            placeholder="NASTO10"
+            placeholder={examplePromotion.code}
             className="min-h-11 w-full min-w-0 rounded-lg border border-[#d0d6c7] bg-[#faf9f5] px-3 text-sm focus-visible:ring-2"
           />
           <button className="min-h-11 shrink-0 rounded-lg border border-[#bbc5af] px-3 text-sm focus-visible:ring-2">
@@ -471,7 +478,8 @@ function OrderSummary({
           </button>
         </div>
         <p aria-live="polite" className="mt-2 text-sm leading-6 text-[#526246]">
-          {promoMessage || "Спробуйте NASTO10 — знижка 10%."}
+          {promoMessage ||
+            `Спробуйте ${examplePromotion.code} — знижка ${examplePromotion.discountPercent}%.`}
         </p>
       </form>
 

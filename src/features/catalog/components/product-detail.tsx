@@ -1,7 +1,11 @@
 import { Icon } from "@/components/store/icon";
 import { formatMoney } from "../format";
 import type { Game } from "../types";
+import { mockDb } from "@/lib/mock-db";
 import { GameCover } from "./game-cover";
+
+const sampleProductDescription = mockDb.settings.get().sampleProductDescription;
+const deliveryLabel = mockDb.delivery.findById("post").label;
 
 export function ProductDetail({
   game,
@@ -42,9 +46,7 @@ export function ProductDetail({
             ))}
           </div>
           <p className="text-sm leading-7 text-[#62695b]">
-            Зберіть близьких за одним столом і пориньте у світ захопливих
-            рішень. Гарні компоненти, цікаві механіки та нові враження в кожній
-            партії. Чудове доповнення до вашої колекції настільних ігор.
+            {sampleProductDescription}
           </p>
           <div className="my-7 flex items-baseline gap-4">
             <strong className="text-3xl">{formatMoney(game.price)}</strong>
@@ -62,7 +64,7 @@ export function ProductDetail({
           </button>
           <p className="mt-5 flex items-center gap-2 text-sm text-[#656e5d]">
             <Icon name="truck" />
-            Доставка Новою поштою по Україні
+            Доставка {deliveryLabel} по Україні
           </p>
         </div>
       </div>

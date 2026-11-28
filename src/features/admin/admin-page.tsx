@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/store/icon";
-import { games } from "@/features/catalog/data";
+import { mockDb } from "@/lib/mock-db";
 import { AdminHeader } from "./components/admin-header";
 import { AdminSidebar } from "./components/admin-sidebar";
 import { CategoriesPanel } from "./components/categories-panel";
@@ -10,50 +10,43 @@ import { OrderDetails, OrdersPanel } from "./components/orders-panel";
 import { OverviewPanel } from "./components/overview-panel";
 import { ProductsPanel } from "./components/products-panel";
 import { SettingsPanel } from "./components/settings-panel";
-import { demoOrders } from "./data";
 import type { AdminOrder, AdminProduct, AdminSection } from "./types";
-
-const initialProducts: AdminProduct[] = games.map((game) => ({
-  id: game.id,
-  name: game.name,
-  category: game.category,
-  price: game.price,
-  color: game.color,
-  ink: game.ink,
-  badge: game.badge,
-}));
-
-const initialOrders: AdminOrder[] = demoOrders.map((order) => {
-  const game = initialProducts.find((product) => product.id === order.product);
-  if (!game) {
-    throw new Error(
-      `Demo order ${order.id} references missing product ${order.product}.`,
-    );
-  }
-  return {
-    ...order,
-    game,
-    total: game.price * order.quantity,
-  };
-});
+import type { Game } from "@/features/catalog/types";
+import { useMockDatabase } from "@/lib/use-mock-database";
+import type { StoreSettings } from "@/lib/mock-db";
 
 const primaryButton =
   "flex min-h-12 items-center gap-2 rounded-lg bg-[#354e3a] px-5 text-sm font-medium text-white hover:bg-[#263f2b] focus-visible:ring-2";
 
 export function AdminPage() {
+  const { products, settings } = useMockDatabase();
   const [page, setPage] = useState<AdminSection>("overview");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Усі категорії");
+  const [category, setCategory] = useState(
+    mockDb.adminDefaults.get().allCategoriesLabel,
+  );
   const [status, setStatus] = useState("Усі статуси");
   const [editing, setEditing] = useState<AdminProduct | null>(null);
-  const [previewProducts, setPreviewProducts] =
-    useState<AdminProduct[]>(initialProducts);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
 
-  const categories = [...new Set(previewProducts.map((product) => product.category))];
+  const adminProducts = products.map(toAdminProduct);
+  const categories = [...new Set(products.map((product) => product.category))];
 
-  const orders = initialOrders;
+  const orders: AdminOrder[] = mockDb.orders.findAll().map((order) => {
+    const game = products.find((product) => product.id === order.product);
+    if (!game) {
+      throw new Error(
+        `Demo order ${order.id} references missing product ${order.product}.`,
+      );
+    }
+    return {
+      ...order,
+      game: toAdminProduct(game),
+      total: game.price * order.quantity,
+    };
+  });
 
   const filteredOrders = orders.filter(
     (order) =>
@@ -77,30 +70,49 @@ export function AdminPage() {
     setEditing(null);
     setSelectedOrder(null);
     setMessage("");
+    setError("");
   }
 
   function startNewProduct() {
     setPage("products");
-    setEditing({
-      id: Math.max(0, ...previewProducts.map((product) => product.id)) + 1,
-      name: "",
-      category: categories[0] ?? "",
-      price: 500,
-      color: "#d7ded1",
-      ink: "#284f45",
-    });
+    const nextId = Math.max(0, ...products.map((product) => product.id)) + 1;
+    setEditing(toAdminProduct(mockDb.products.createDraft(nextId, categories[0] ?? "")));
   }
 
   function saveProduct(product: AdminProduct) {
-    setPreviewProducts((previous) =>
-      previous.some((item) => item.id === product.id)
-        ? previous.map((item) => (item.id === product.id ? product : item))
-        : [...previous, product],
-    );
-    setEditing(null);
-    setMessage(
-      "Вигляд товару оновлено лише в макеті. Каталог магазину не змінено.",
-    );
+    const exists = products.some((item) => item.id === product.id);
+    const nextProducts = exists
+      ? products.map((item) =>
+          item.id === product.id ? { ...item, ...product } : item,
+        )
+      : [...products, mockDb.products.createFromAdmin(product)];
+
+    try {
+      mockDb.products.saveAll(nextProducts);
+      setEditing(null);
+      setError("");
+      setMessage("Зміни збережені й уже відображаються у вітрині магазину.");
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Не вдалося зберегти товар.",
+      );
+    }
+  }
+
+  function saveSettings(nextSettings: StoreSettings) {
+    try {
+      mockDb.settings.save(nextSettings);
+      setError("");
+      setMessage("Налаштування збережені й уже відображаються у вітрині.");
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Не вдалося зберегти налаштування.",
+      );
+    }
   }
 
   return (
@@ -145,8 +157,8 @@ export function AdminPage() {
             <span className="mt-1">
               <Icon name="sun" />
             </span>
-            Візуальний макет: замовлення й аналітика вигадані. Зміни товарів
-            тимчасові та не змінюють магазин.
+            Замовлення й аналітика вигадані. Зміни товарів і налаштувань
+            зберігаються в цьому браузері та відображаються у вітрині.
           </div>
 
           {message && (
@@ -165,9 +177,15 @@ export function AdminPage() {
             </div>
           )}
 
+          {error && (
+            <div role="alert" className="mb-5 rounded-lg bg-[#f7e5ce] px-4 py-3 text-sm text-[#805719]">
+              {error}
+            </div>
+          )}
+
           {page === "overview" && (
             <OverviewPanel
-              products={previewProducts}
+              products={adminProducts}
               orders={orders}
               categories={categories}
               revenue={revenue}
@@ -201,7 +219,7 @@ export function AdminPage() {
 
           {page === "products" && (
             <ProductsPanel
-              products={previewProducts}
+              products={adminProducts}
               categories={categories}
               query={query}
               category={category}
@@ -215,7 +233,7 @@ export function AdminPage() {
 
           {page === "categories" && (
             <CategoriesPanel
-              products={previewProducts}
+              products={adminProducts}
               categories={categories}
               onOpenCategory={(selectedCategory) => {
                 navigate("products");
@@ -226,20 +244,29 @@ export function AdminPage() {
 
           {page === "settings" && (
             <SettingsPanel
-              onSubmit={() =>
-                setMessage(
-                  "Попередній перегляд налаштувань. Реальні параметри магазину не змінено.",
-                )
-              }
+              settings={settings}
+              onSubmit={saveSettings}
             />
           )}
 
           <footer className="mt-8 flex flex-wrap justify-between gap-3 border-t border-[#dfe4d5] pt-5 text-xs text-[#69755e]">
             <p>Nastolochka · Створено для часу разом</p>
-            <p>Дизайн-прототип · Без збереження даних</p>
+            <p>Демо-дані · Збереження у браузері</p>
           </footer>
         </main>
       </div>
     </div>
   );
+}
+
+function toAdminProduct(game: Game): AdminProduct {
+  return {
+    id: game.id,
+    name: game.name,
+    category: game.category,
+    price: game.price,
+    color: game.color,
+    ink: game.ink,
+    badge: game.badge,
+  };
 }

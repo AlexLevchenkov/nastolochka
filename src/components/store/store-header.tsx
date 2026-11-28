@@ -2,12 +2,16 @@ import { Icon } from "./icon";
 import type { StoreView } from "@/features/store/types";
 
 export function StoreHeader({
+  storeName,
+  allGamesLabel,
   count,
   query,
   onSearch,
   navigate,
   onSale,
 }: {
+  storeName: string;
+  allGamesLabel: string;
   count: number;
   query: string;
   onSearch: (query: string) => void;
@@ -30,7 +34,7 @@ export function StoreHeader({
               <Icon name="dice" />
             </span>
             <span className="font-serif text-[27px] font-bold tracking-[-.05em] md:text-[32px]">
-              Nastolochka<span className="text-[#bb634b]">.</span>
+              {storeName}<span className="text-[#bb634b]">.</span>
             </span>
           </button>
 
@@ -78,7 +82,7 @@ export function StoreHeader({
             className="flex min-h-14 shrink-0 items-center gap-2 border-b-2 border-[#d78a6e] font-semibold"
           >
             <Icon name="grid" />
-            Усі ігри
+            {allGamesLabel}
           </button>
           <button
             onClick={() => navigate("categories")}

@@ -1,9 +1,11 @@
+import { mockDb } from "@/lib/mock-db";
 import { adminNavigation } from "../data";
 import type { AdminSection } from "../types";
 
 export function AdminHeader({ page }: { page: AdminSection }) {
   const sectionName =
     adminNavigation.find((item) => item.id === page)?.label ?? "Огляд магазину";
+  const adminUser = mockDb.adminUser.get();
 
   return (
     <header className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-[#e0e4d8] bg-[#fafbf7] px-5 py-4 md:px-8">
@@ -16,11 +18,11 @@ export function AdminHeader({ page }: { page: AdminSection }) {
           Демо · без бекенду
         </span>
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e9d4c4] text-sm font-semibold">
-          НА
+          {adminUser.initials}
         </div>
         <div className="hidden md:block">
-          <p className="text-sm font-semibold">Адміністратор</p>
-          <p className="text-xs text-[#69755e]">Перегляд інтерфейсу</p>
+          <p className="text-sm font-semibold">{adminUser.name}</p>
+          <p className="text-xs text-[#69755e]">{adminUser.role}</p>
         </div>
       </div>
     </header>
