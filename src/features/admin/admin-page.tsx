@@ -11,7 +11,7 @@ import { ProductsPanel } from "./components/products-panel";
 import { SettingsPanel } from "./components/settings-panel";
 import type { AdminOrder, AdminProduct, AdminSection } from "./types";
 import type { Game } from "@/features/catalog/types";
-import { useMockDatabase } from "@/lib/use-mock-database";
+import { useStoreDatabase } from "@/lib/use-mock-database";
 import { storeDatabase } from "@/lib/database/client";
 import type { StoreSettings } from "@/lib/mock-db";
 import type { Category } from "@/features/catalog/types";
@@ -20,7 +20,7 @@ const primaryButton =
   "flex min-h-12 items-center gap-2 rounded-lg bg-[#354e3a] px-5 text-sm font-medium text-white hover:bg-[#263f2b] focus-visible:ring-2";
 
 export function AdminPage() {
-  const { products, categories: databaseCategories, settings, orders: demoOrders, refresh } = useMockDatabase();
+  const { products, categories: databaseCategories, settings, orders: demoOrders, refresh } = useStoreDatabase();
   const [page, setPage] = useState<AdminSection>("overview");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(

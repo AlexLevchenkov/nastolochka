@@ -11,7 +11,7 @@ import { includesTwoPlayers } from "@/features/catalog/format";
 import type { CartItems, Game } from "@/features/catalog/types";
 import type { StoreView } from "@/features/store/types";
 import { storeCatalog } from "@/lib/store-data";
-import { useMockDatabase } from "@/lib/use-mock-database";
+import { useStoreDatabase } from "@/lib/use-mock-database";
 
 const cartChangeEvent = "nastolochka-cart-change";
 let memoryCartSnapshot = "";
@@ -65,7 +65,7 @@ function readCart(value: string | null, games: Game[]): CartItems {
 }
 
 export function Storefront() {
-  const { products: games, settings } = useMockDatabase();
+  const { products: games, settings } = useStoreDatabase();
   const [view, setView] = useState<StoreView>("shop");
   const [category, setCategory] = useState(catalogSettings.allCategoryName);
   const [query, setQuery] = useState("");

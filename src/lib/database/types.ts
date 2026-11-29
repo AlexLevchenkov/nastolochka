@@ -40,11 +40,6 @@ export interface DeleteOperation<TId> {
   execute(id: TId): Promise<void>;
 }
 
-export interface SaveCategoryOperation
-  extends UpdateOperation<Category, Category> {
-  execute(category: Category, originalName?: string): Promise<Category>;
-}
-
 export interface StoreDatabase {
   getSnapshot(): Promise<StoreSnapshot>;
   saveProducts(products: Game[]): Promise<Game[]>;
@@ -82,6 +77,3 @@ export type SaveSettingsRequest = {
   settings: StoreSettings;
 };
 
-export type DeleteSuccessResponse = {
-  success: true;
-};

@@ -20,7 +20,7 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-export function isAdminProduct(value: unknown): value is AdminProduct {
+function isAdminProduct(value: unknown): value is AdminProduct {
   return (
     isObject(value) &&
     typeof value.id === "number" &&
@@ -34,7 +34,7 @@ export function isAdminProduct(value: unknown): value is AdminProduct {
   );
 }
 
-export function isGame(value: unknown): value is Game {
+function isGame(value: unknown): value is Game {
   return (
     isObject(value) &&
     typeof value.id === "number" &&
@@ -54,7 +54,7 @@ export function isGame(value: unknown): value is Game {
   );
 }
 
-export function isCategory(value: unknown): value is Category {
+function isCategory(value: unknown): value is Category {
   return (
     isObject(value) &&
     isString(value.name) &&
@@ -66,7 +66,7 @@ export function isCategory(value: unknown): value is Category {
   );
 }
 
-export function isStoreSettings(value: unknown): value is StoreSettings {
+function isStoreSettings(value: unknown): value is StoreSettings {
   return (
     isObject(value) &&
     isString(value.storeName) &&

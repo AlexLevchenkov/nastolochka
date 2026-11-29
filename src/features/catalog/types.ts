@@ -1,4 +1,4 @@
-export type GameArt = "bird" | "desert" | "moon" | "forest";
+type GameArt = "bird" | "desert" | "moon" | "forest";
 
 export type Game = {
   id: number;

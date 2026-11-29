@@ -12,7 +12,7 @@ const fallbackSnapshot: StoreSnapshot = {
   settings: mockDb.settings.get(),
 };
 
-export function useStoreDatabase() {
+export function useStoreDatabase(): StoreDatabaseSnapshot {
   const [snapshot, setSnapshot] = useState<StoreSnapshot>(fallbackSnapshot);
 
   const refresh = useCallback(async () => {
@@ -36,6 +36,3 @@ export function useStoreDatabase() {
   } satisfies StoreDatabaseSnapshot;
 }
 
-export function useMockDatabase(): StoreDatabaseSnapshot {
-  return useStoreDatabase();
-}
