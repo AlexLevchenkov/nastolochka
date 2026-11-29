@@ -1,5 +1,5 @@
 import type { AdminProduct } from "@/features/admin/types";
-import type { Game } from "@/features/catalog/types";
+import type { Category, Game } from "@/features/catalog/types";
 import type { StoreSettings } from "@/lib/mock-db";
 import type { DatabaseErrorResponse, StoreSnapshot } from "./types";
 
@@ -48,6 +48,25 @@ export const storeDatabase = {
   async deleteProduct(id: number): Promise<void> {
     await readJson<{ success: true }>(
       await fetch(`/api/store/products/${id}`, { method: "DELETE" }),
+    );
+  },
+
+  async saveCategory(category: Category, originalName?: string): Promise<Category> {
+    return readJson<Category>(
+      await fetch("/api/store/categories", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category, originalName }),
+      }),
+    );
+  },
+
+  async deleteCategory(name: string): Promise<void> {
+    await readJson<{ success: true }>(
+      await fetch(
+        `/api/store/categories/${encodeURIComponent(name)}`,
+        { method: "DELETE" },
+      ),
     );
   },
 

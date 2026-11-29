@@ -23,4 +23,6 @@ export interface StoreRepository {
   saveSettings(settings: StoreSettings): Promise<StoreSettings>;
   saveProduct(product: AdminProduct): Promise<Game>;
   deleteProduct(id: number): Promise<void>;
+  saveCategory(category: Category, originalName?: string): Promise<Category>;
+  deleteCategory(name: string): Promise<void>;
 }

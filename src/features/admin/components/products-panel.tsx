@@ -22,6 +22,7 @@ export function ProductsPanel({
   onSetCategory,
   onSetEditing,
   onSave,
+  onDelete,
 }: {
   products: AdminProduct[];
   categories: string[];
@@ -32,6 +33,7 @@ export function ProductsPanel({
   onSetCategory: (value: string) => void;
   onSetEditing: (product: AdminProduct | null) => void;
   onSave: (product: AdminProduct) => void;
+  onDelete: (product: AdminProduct) => void;
 }) {
   const filteredProducts = products.filter(
     (product) =>
@@ -186,15 +188,23 @@ export function ProductsPanel({
                     <StatusBadge status="Опубліковано" />
                   </td>
                   <td className="pr-4">
-                    <button
-                      onClick={() => {
-                        onSetEditing(product);
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                      className={buttonClass}
-                    >
-                      Редагувати
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          onSetEditing(product);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        className={buttonClass}
+                      >
+                        Редагувати
+                      </button>
+                      <button
+                        onClick={() => onDelete(product)}
+                        className={`${buttonClass} text-[#9a4b3e]`}
+                      >
+                        Видалити
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

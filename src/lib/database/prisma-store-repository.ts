@@ -150,6 +150,54 @@ export class PrismaStoreRepository implements StoreRepository {
     await prisma.product.delete({ where: { id } });
   }
 
+  async saveCategory(category: Category, originalName?: string): Promise<Category> {
+    const existing = await prisma.category.findUnique({
+      where: { name: originalName ?? category.name },
+    });
+
+    const saved = existing
+      ? await prisma.category.update({
+          where: { id: existing.id },
+          data: {
+            name: category.name,
+            icon: category.icon,
+            detail: category.detail,
+            color: category.color,
+          },
+        })
+      : await prisma.category.create({
+          data: {
+            name: category.name,
+            icon: category.icon,
+            detail: category.detail,
+            color: category.color,
+          },
+        });
+
+    return {
+      name: saved.name,
+      icon: isCategoryIcon(saved.icon) ? saved.icon : "grid",
+      detail: saved.detail,
+      color: saved.color,
+    };
+  }
+
+  async deleteCategory(name: string): Promise<void> {
+    const category = await prisma.category.findUnique({
+      where: { name },
+      include: { _count: { select: { products: true } } },
+    });
+    if (!category) {
+      throw new Error(`Категорію "${name}" не знайдено.`);
+    }
+    if (category._count.products > 0) {
+      throw new Error(
+        `Неможливо видалити категорію "${name}": спочатку перемістіть або видаліть її товари.`,
+      );
+    }
+    await prisma.category.delete({ where: { id: category.id } });
+  }
+
   private async upsertProduct(product: Game) {
     let category = await prisma.category.findUnique({
       where: { name: product.category },

@@ -14,12 +14,13 @@ import type { Game } from "@/features/catalog/types";
 import { useMockDatabase } from "@/lib/use-mock-database";
 import { storeDatabase } from "@/lib/database/client";
 import type { StoreSettings } from "@/lib/mock-db";
+import type { Category } from "@/features/catalog/types";
 
 const primaryButton =
   "flex min-h-12 items-center gap-2 rounded-lg bg-[#354e3a] px-5 text-sm font-medium text-white hover:bg-[#263f2b] focus-visible:ring-2";
 
 export function AdminPage() {
-  const { products, settings, orders: demoOrders, refresh } = useMockDatabase();
+  const { products, categories: databaseCategories, settings, orders: demoOrders, refresh } = useMockDatabase();
   const [page, setPage] = useState<AdminSection>("overview");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(
@@ -32,7 +33,8 @@ export function AdminPage() {
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
 
   const adminProducts = products.map(toAdminProduct);
-  const categories = [...new Set(products.map((product) => product.category))];
+  const categories = databaseCategories.map((category) => category.name);
+  const categoryRecords = databaseCategories;
 
   const orders: AdminOrder[] = demoOrders.map((order) => {
     const game = products.find((product) => product.id === order.product);
@@ -113,6 +115,57 @@ export function AdminPage() {
         saveError instanceof Error
           ? saveError.message
           : "Не вдалося зберегти налаштування.",
+      );
+    }
+  }
+
+  async function deleteProduct(product: AdminProduct) {
+    if (!window.confirm(`Видалити товар "${product.name}"?`)) {
+      return;
+    }
+    try {
+      await storeDatabase.deleteProduct(product.id);
+      await refresh();
+      setError("");
+      setMessage("Товар видалено.");
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Не вдалося видалити товар.",
+      );
+    }
+  }
+
+  async function saveCategory(category: Category, originalName?: string) {
+    try {
+      await storeDatabase.saveCategory(category, originalName);
+      await refresh();
+      setError("");
+      setMessage("Категорію збережено.");
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Не вдалося зберегти категорію.",
+      );
+    }
+  }
+
+  async function deleteCategory(name: string) {
+    if (!window.confirm(`Видалити категорію "${name}"?`)) {
+      return;
+    }
+    try {
+      await storeDatabase.deleteCategory(name);
+      await refresh();
+      setError("");
+      setMessage("Категорію видалено.");
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Не вдалося видалити категорію.",
       );
     }
   }
@@ -230,17 +283,20 @@ export function AdminPage() {
               onSetCategory={setCategory}
               onSetEditing={setEditing}
               onSave={saveProduct}
+              onDelete={deleteProduct}
             />
           )}
 
           {page === "categories" && (
             <CategoriesPanel
               products={adminProducts}
-              categories={categories}
+              categories={categoryRecords}
               onOpenCategory={(selectedCategory) => {
                 navigate("products");
                 setCategory(selectedCategory);
               }}
+              onSave={saveCategory}
+              onDelete={deleteCategory}
             />
           )}
 
@@ -253,7 +309,7 @@ export function AdminPage() {
 
           <footer className="mt-8 flex flex-wrap justify-between gap-3 border-t border-[#dfe4d5] pt-5 text-xs text-[#69755e]">
             <p>Nastolochka · Створено для часу разом</p>
-            <p>Демо-дані · Збереження у браузері</p>
+            <p>Товари й налаштування · Збереження в PostgreSQL</p>
           </footer>
         </main>
       </div>
