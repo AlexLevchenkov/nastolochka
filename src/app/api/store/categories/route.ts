@@ -1,25 +1,21 @@
 import { NextResponse } from "next/server";
 
+import { isSaveCategoryRequest } from "@/lib/database/guards";
 import { storeRepository } from "@/lib/database/store-repository";
 
 export async function PUT(request: Request) {
   try {
     const payload: unknown = await request.json();
-    if (
-      typeof payload !== "object" ||
-      payload === null ||
-      typeof Reflect.get(payload, "category") !== "object"
-    ) {
+    if (!isSaveCategoryRequest(payload)) {
       return NextResponse.json(
         { error: "Невірний формат категорії." },
         { status: 400 },
       );
     }
 
-    const originalName = Reflect.get(payload, "originalName");
     const category = await storeRepository.saveCategory(
-      Reflect.get(payload, "category"),
-      typeof originalName === "string" ? originalName : undefined,
+      payload.category,
+      payload.originalName,
     );
     return NextResponse.json(category);
   } catch (error) {

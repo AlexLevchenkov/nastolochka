@@ -1,7 +1,11 @@
 import type { AdminProduct } from "@/features/admin/types";
 import type { Category, Game } from "@/features/catalog/types";
 import type { StoreSettings } from "@/lib/mock-db";
-import type { DatabaseErrorResponse, StoreSnapshot } from "./types";
+import type {
+  DatabaseErrorResponse,
+  StoreDatabase,
+  StoreSnapshot,
+} from "./types";
 
 async function readJson<T>(response: Response): Promise<T> {
   const payload = await response.json() as T | DatabaseErrorResponse;
@@ -18,7 +22,7 @@ async function readJson<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
-export const storeDatabase = {
+export const storeDatabase: StoreDatabase = {
   async getSnapshot(): Promise<StoreSnapshot> {
     return readJson<StoreSnapshot>(
       await fetch("/api/store", { cache: "no-store" }),
