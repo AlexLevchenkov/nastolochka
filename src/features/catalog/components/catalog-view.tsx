@@ -1,10 +1,10 @@
 import { Icon } from "@/components/store/icon";
-import { mockDb } from "@/lib/mock-db";
+import { storeCatalog } from "@/lib/store-data";
 import type { Game } from "../types";
 import { GameCard } from "./game-card";
 
-const categories = mockDb.categories.findAll();
-const catalogSettings = mockDb.catalogSettings.get();
+const categories = storeCatalog.categories;
+const catalogSettings = storeCatalog.settings;
 
 export function CatalogView({
   games,

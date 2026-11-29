@@ -1,0 +1,32 @@
+import { NextResponse } from "next/server";
+
+import { storeRepository } from "@/lib/database/store-repository";
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    const { id } = await context.params;
+    const parsedId = Number(id);
+    if (!Number.isInteger(parsedId) || parsedId <= 0) {
+      return NextResponse.json(
+        { error: "Невірний ідентифікатор товару." },
+        { status: 400 },
+      );
+    }
+
+    await storeRepository.deleteProduct(parsedId);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Не вдалося видалити товар.",
+      },
+      { status: 500 },
+    );
+  }
+}

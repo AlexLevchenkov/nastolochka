@@ -5,7 +5,12 @@ import { Icon } from "@/components/store/icon";
 import { formatMoney } from "@/features/catalog/format";
 import type { CartItems, Game } from "@/features/catalog/types";
 import { GameCover } from "@/features/catalog/components/game-cover";
-import { mockDb, type DeliveryMethod } from "@/lib/mock-db";
+import {
+  findDelivery,
+  findPromotion,
+  storeStatic,
+  type DeliveryMethod,
+} from "@/lib/store-data";
 
 type SavedOrder = {
   id: string;
@@ -47,17 +52,17 @@ export function CartView({
     0,
   );
   const discount = Math.round((subtotal * discountPercent) / 100);
-  const deliveryOption = mockDb.delivery.findById(delivery);
+  const deliveryOption = findDelivery(delivery);
   const shipping =
     deliveryOption.freeFrom !== undefined &&
     subtotal - discount >= deliveryOption.freeFrom
       ? 0
       : deliveryOption.price;
   const total = subtotal - discount + shipping;
-  const examplePromotion = mockDb.promotions.getExample();
+  const examplePromotion = storeStatic.examplePromotion;
   const inputClass =
     "mt-2 min-h-12 w-full min-w-0 rounded-lg border border-[#d7dacd] bg-[#faf9f5] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#708363]";
-  const checkoutExamples = mockDb.checkoutExamples.get();
+  const checkoutExamples = storeStatic.checkoutExamples;
 
   if (saved) {
     return (
@@ -353,7 +358,7 @@ export function CartView({
             onSetDelivery={setDelivery}
             onSetPromo={setPromo}
             onApplyPromo={() => {
-              const promotion = mockDb.promotions.findByCode(promo);
+              const promotion = findPromotion(promo);
               setDiscountPercent(promotion?.discountPercent ?? 0);
               setPromoMessage(
                 promotion
@@ -432,7 +437,7 @@ function OrderSummary({
       <fieldset className="mt-6 min-w-0 border-t border-[#d7dccd] pt-5">
         <legend className="sr-only">Спосіб доставки</legend>
         <p className="text-sm font-semibold">Доставка</p>
-        {mockDb.delivery.findAll().map((option) => (
+        {storeStatic.deliveryOptions.map((option) => (
           <label
             key={option.id}
             className="mt-3 flex min-h-11 cursor-pointer items-start gap-2 text-sm"

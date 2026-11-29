@@ -1,11 +1,11 @@
-import { mockDb } from "@/lib/mock-db";
+import { storeAdmin } from "@/lib/store-data";
 import { adminNavigation } from "../data";
 import type { AdminSection } from "../types";
 
 export function AdminHeader({ page }: { page: AdminSection }) {
   const sectionName =
     adminNavigation.find((item) => item.id === page)?.label ?? "Огляд магазину";
-  const adminUser = mockDb.adminUser.get();
+  const adminUser = storeAdmin.user;
 
   return (
     <header className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-[#e0e4d8] bg-[#fafbf7] px-5 py-4 md:px-8">

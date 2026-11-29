@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/store/icon";
-import { mockDb } from "@/lib/mock-db";
 import { AdminHeader } from "./components/admin-header";
 import { AdminSidebar } from "./components/admin-sidebar";
 import { CategoriesPanel } from "./components/categories-panel";
@@ -13,17 +12,18 @@ import { SettingsPanel } from "./components/settings-panel";
 import type { AdminOrder, AdminProduct, AdminSection } from "./types";
 import type { Game } from "@/features/catalog/types";
 import { useMockDatabase } from "@/lib/use-mock-database";
+import { storeDatabase } from "@/lib/database/client";
 import type { StoreSettings } from "@/lib/mock-db";
 
 const primaryButton =
   "flex min-h-12 items-center gap-2 rounded-lg bg-[#354e3a] px-5 text-sm font-medium text-white hover:bg-[#263f2b] focus-visible:ring-2";
 
 export function AdminPage() {
-  const { products, settings } = useMockDatabase();
+  const { products, settings, orders: demoOrders, refresh } = useMockDatabase();
   const [page, setPage] = useState<AdminSection>("overview");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(
-    mockDb.adminDefaults.get().allCategoriesLabel,
+    "Усі категорії",
   );
   const [status, setStatus] = useState("Усі статуси");
   const [editing, setEditing] = useState<AdminProduct | null>(null);
@@ -34,7 +34,7 @@ export function AdminPage() {
   const adminProducts = products.map(toAdminProduct);
   const categories = [...new Set(products.map((product) => product.category))];
 
-  const orders: AdminOrder[] = mockDb.orders.findAll().map((order) => {
+  const orders: AdminOrder[] = demoOrders.map((order) => {
     const game = products.find((product) => product.id === order.product);
     if (!game) {
       throw new Error(
@@ -76,19 +76,20 @@ export function AdminPage() {
   function startNewProduct() {
     setPage("products");
     const nextId = Math.max(0, ...products.map((product) => product.id)) + 1;
-    setEditing(toAdminProduct(mockDb.products.createDraft(nextId, categories[0] ?? "")));
+    setEditing({
+      id: nextId,
+      name: "",
+      category: categories[0] ?? "",
+      price: 500,
+      color: "#d7ded1",
+      ink: "#284f45",
+    });
   }
 
-  function saveProduct(product: AdminProduct) {
-    const exists = products.some((item) => item.id === product.id);
-    const nextProducts = exists
-      ? products.map((item) =>
-          item.id === product.id ? { ...item, ...product } : item,
-        )
-      : [...products, mockDb.products.createFromAdmin(product)];
-
+  async function saveProduct(product: AdminProduct) {
     try {
-      mockDb.products.saveAll(nextProducts);
+      await storeDatabase.saveProduct(product);
+      await refresh();
       setEditing(null);
       setError("");
       setMessage("Зміни збережені й уже відображаються у вітрині магазину.");
@@ -101,9 +102,10 @@ export function AdminPage() {
     }
   }
 
-  function saveSettings(nextSettings: StoreSettings) {
+  async function saveSettings(nextSettings: StoreSettings) {
     try {
-      mockDb.settings.save(nextSettings);
+      await storeDatabase.saveSettings(nextSettings);
+      await refresh();
       setError("");
       setMessage("Налаштування збережені й уже відображаються у вітрині.");
     } catch (saveError) {

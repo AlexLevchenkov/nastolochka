@@ -1,11 +1,11 @@
 import { Icon } from "@/components/store/icon";
 import { formatMoney } from "../format";
 import type { Game } from "../types";
-import { mockDb } from "@/lib/mock-db";
+import { findDelivery, storeStatic } from "@/lib/store-data";
 import { GameCover } from "./game-cover";
 
-const sampleProductDescription = mockDb.settings.get().sampleProductDescription;
-const deliveryLabel = mockDb.delivery.findById("post").label;
+const sampleProductDescription = storeStatic.settings.sampleProductDescription;
+const deliveryLabel = findDelivery("post").label;
 
 export function ProductDetail({
   game,

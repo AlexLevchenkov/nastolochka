@@ -10,12 +10,12 @@ import { StoreHero } from "@/features/catalog/components/store-hero";
 import { includesTwoPlayers } from "@/features/catalog/format";
 import type { CartItems, Game } from "@/features/catalog/types";
 import type { StoreView } from "@/features/store/types";
-import { mockDb } from "@/lib/mock-db";
+import { storeCatalog } from "@/lib/store-data";
 import { useMockDatabase } from "@/lib/use-mock-database";
 
 const cartChangeEvent = "nastolochka-cart-change";
 let memoryCartSnapshot = "";
-const catalogSettings = mockDb.catalogSettings.get();
+const catalogSettings = storeCatalog.settings;
 
 function subscribeToCart(callback: () => void) {
   window.addEventListener("storage", callback);

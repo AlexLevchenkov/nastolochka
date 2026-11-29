@@ -1,7 +1,7 @@
-import { mockDb } from "@/lib/mock-db";
+import { storeStatic } from "@/lib/store-data";
 import type { Game } from "../types";
 
-const coverImprint = mockDb.settings.get().coverImprint;
+const coverImprint = storeStatic.settings.coverImprint;
 
 export function GameCover({ game }: { game: Game }) {
   return (

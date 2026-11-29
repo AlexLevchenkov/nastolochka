@@ -10,6 +10,7 @@
 - ESLint
 - Storybook для документації та перегляду компонентів
 - Vitest для unit-тестів і Storybook interaction tests у Chromium
+- PostgreSQL + Prisma для майбутнього серверного сховища даних
 
 ## Структура `src/`
 
@@ -42,6 +43,17 @@ Alias `@/*` вказує на `src/*`, наприклад: `import { something }
 npm install
 npm run dev
 ```
+
+Для Prisma налаштуйте змінну середовища `DATABASE_URL` у `.env`. Приклад формату доступний у `.env.example`.
+
+```bash
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run db:studio
+```
+
+`db:migrate` створює й застосовує локальну Prisma-міграцію. Для застосування вже створених міграцій у production використовуйте `npm run db:deploy`.
 
 ## Storybook і тести
 

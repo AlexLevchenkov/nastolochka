@@ -1,13 +1,41 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
-import { mockDb } from "./mock-db";
+import { useCallback, useEffect, useState } from "react";
+import { storeDatabase } from "@/lib/database/client";
+import type { StoreDatabaseSnapshot, StoreSnapshot } from "@/lib/database/types";
+import { mockDb } from "@/lib/mock-db";
 
-export function useMockDatabase() {
-  const snapshot = useSyncExternalStore(
-    mockDb.subscribe,
-    mockDb.getSnapshot,
-    mockDb.getServerSnapshot,
-  );
-  return useMemo(() => mockDb.parseSnapshot(snapshot), [snapshot]);
+const fallbackSnapshot: StoreSnapshot = {
+  products: mockDb.products.findAll(),
+  categories: mockDb.categories.findAll(),
+  orders: mockDb.orders.findAll(),
+  settings: mockDb.settings.get(),
+};
+
+export function useStoreDatabase() {
+  const [snapshot, setSnapshot] = useState<StoreSnapshot>(fallbackSnapshot);
+
+  const refresh = useCallback(async () => {
+    storeDatabase
+      .getSnapshot()
+      .then((nextSnapshot) => {
+        setSnapshot(nextSnapshot);
+      })
+      .catch(() => {
+        // Keep the demo snapshot available until a database request succeeds.
+      });
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return {
+    ...snapshot,
+    refresh,
+  } satisfies StoreDatabaseSnapshot;
+}
+
+export function useMockDatabase(): StoreDatabaseSnapshot {
+  return useStoreDatabase();
 }
