@@ -73,6 +73,11 @@ are persisted through PostgreSQL.
 
 PostgreSQL is the database provider. Prisma reads `DATABASE_URL`.
 
+The project uses Prisma 7.10.1 and `@prisma/adapter-pg` for the PostgreSQL
+runtime connection. `DATABASE_URL` is configured in `prisma.config.ts` and in
+the generated Prisma client adapter; the `datasource` block no longer contains
+a URL in `prisma/schema.prisma`.
+
 The Prisma schema contains:
 
 - `Category`
