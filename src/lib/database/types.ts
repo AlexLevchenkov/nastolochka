@@ -10,35 +10,14 @@ export type StoreSnapshot = {
 };
 
 export type StoreDatabaseSnapshot = StoreSnapshot & {
+  status: "loading" | "success" | "error";
+  error: string | null;
   refresh: () => Promise<void>;
 };
 
 export type DatabaseErrorResponse = {
   error: string;
 };
-
-export interface DatabaseOperation<
-  TResult,
-  TParameters extends readonly unknown[] = readonly [],
-> {
-  execute(...parameters: TParameters): Promise<TResult>;
-}
-
-export interface ReadOperation<TResult> {
-  execute(): Promise<TResult>;
-}
-
-export interface CreateOperation<TInput, TResult> {
-  execute(input: TInput): Promise<TResult>;
-}
-
-export interface UpdateOperation<TInput, TResult> {
-  execute(input: TInput): Promise<TResult>;
-}
-
-export interface DeleteOperation<TId> {
-  execute(id: TId): Promise<void>;
-}
 
 export interface StoreDatabase {
   getSnapshot(): Promise<StoreSnapshot>;

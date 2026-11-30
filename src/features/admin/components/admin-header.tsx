@@ -15,7 +15,7 @@ export function AdminHeader({ page }: { page: AdminSection }) {
       </p>
       <div className="flex items-center gap-4">
         <span className="rounded-full border border-[#ddc3a8] bg-[#fbf0e2] px-3 py-1.5 text-xs text-[#7d5937]">
-          Демо · без бекенду
+          PostgreSQL · демоадмінка
         </span>
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e9d4c4] text-sm font-semibold">
           {adminUser.initials}

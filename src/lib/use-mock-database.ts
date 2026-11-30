@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { storeDatabase } from "@/lib/database/client";
 import type { StoreDatabaseSnapshot, StoreSnapshot } from "@/lib/database/types";
 import { mockDb } from "@/lib/mock-db";
+import { getStoreLoadErrorMessage } from "./database/errors";
 
 const fallbackSnapshot: StoreSnapshot = {
   products: mockDb.products.findAll(),
@@ -14,24 +15,39 @@ const fallbackSnapshot: StoreSnapshot = {
 
 export function useStoreDatabase(): StoreDatabaseSnapshot {
   const [snapshot, setSnapshot] = useState<StoreSnapshot>(fallbackSnapshot);
+  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    setStatus("loading");
+    setError(null);
+    try {
+      const nextSnapshot = await storeDatabase.getSnapshot();
+      setSnapshot(nextSnapshot);
+      setStatus("success");
+    } catch (loadError) {
+      setError(getStoreLoadErrorMessage(loadError));
+      setStatus("error");
+    }
+  }, []);
+
+  useEffect(() => {
     storeDatabase
       .getSnapshot()
       .then((nextSnapshot) => {
         setSnapshot(nextSnapshot);
+        setStatus("success");
       })
-      .catch(() => {
-        // Keep the demo snapshot available until a database request succeeds.
+      .catch((loadError) => {
+        setError(getStoreLoadErrorMessage(loadError));
+        setStatus("error");
       });
   }, []);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
   return {
     ...snapshot,
+    status,
+    error,
     refresh,
   } satisfies StoreDatabaseSnapshot;
 }

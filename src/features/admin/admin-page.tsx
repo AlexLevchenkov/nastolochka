@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/store/icon";
+import { DatabaseErrorState, DatabaseLoadingState } from "@/components/database-state";
 import { AdminHeader } from "./components/admin-header";
 import { AdminSidebar } from "./components/admin-sidebar";
 import { CategoriesPanel } from "./components/categories-panel";
@@ -20,7 +21,15 @@ const primaryButton =
   "flex min-h-12 items-center gap-2 rounded-lg bg-[#354e3a] px-5 text-sm font-medium text-white hover:bg-[#263f2b] focus-visible:ring-2";
 
 export function AdminPage() {
-  const { products, categories: databaseCategories, settings, orders: demoOrders, refresh } = useStoreDatabase();
+  const {
+    products,
+    categories: databaseCategories,
+    settings,
+    orders: demoOrders,
+    status: databaseStatus,
+    error: databaseError,
+    refresh,
+  } = useStoreDatabase();
   const [page, setPage] = useState<AdminSection>("overview");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(
@@ -65,6 +74,22 @@ export function AdminPage() {
   );
   const maxDailyRevenue = Math.max(...dailyRevenue, 1);
   const currentOrder = orders.find((order) => order.id === selectedOrder);
+
+  if (databaseStatus === "loading") {
+    return (
+      <DatabaseLoadingState label="Завантаження адмін-панелі…" />
+    );
+  }
+
+  if (databaseStatus === "error") {
+    return (
+      <DatabaseErrorState
+        title="Не вдалося завантажити адмін-панель"
+        message={databaseError}
+        onRetry={() => void refresh()}
+      />
+    );
+  }
 
   function navigate(nextPage: AdminSection) {
     setPage(nextPage);

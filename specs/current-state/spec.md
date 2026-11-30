@@ -118,6 +118,12 @@ The React store hook has a demo snapshot fallback while database loading is
 in progress or unavailable. Database-backed UI state refreshes after successful
 mutations.
 
+Loading and error states replace database-dependent storefront and admin
+content. The UI exposes a manual retry action on database failure.
+
+The admin header identifies PostgreSQL-backed demo operations instead of claiming
+that the project has no backend.
+
 ## Testing
 
 The project uses:
@@ -129,7 +135,8 @@ The project uses:
 - Next.js production build.
 
 Current focused coverage includes catalog formatting, admin data formatting,
-database request guards and the database client.
+database request guards, database client behavior and store loading error
+messages. Storybook includes the database-backed admin header state.
 
 ## Development rules
 

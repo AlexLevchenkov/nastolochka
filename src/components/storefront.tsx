@@ -7,6 +7,7 @@ import { CartView } from "@/features/cart/cart-view";
 import { CatalogView } from "@/features/catalog/components/catalog-view";
 import { ProductDetail } from "@/features/catalog/components/product-detail";
 import { StoreHero } from "@/features/catalog/components/store-hero";
+import { DatabaseErrorState, DatabaseLoadingState } from "@/components/database-state";
 import { includesTwoPlayers } from "@/features/catalog/format";
 import type { CartItems, Game } from "@/features/catalog/types";
 import type { StoreView } from "@/features/store/types";
@@ -65,7 +66,13 @@ function readCart(value: string | null, games: Game[]): CartItems {
 }
 
 export function Storefront() {
-  const { products: games, settings } = useStoreDatabase();
+  const {
+    products: games,
+    settings,
+    status,
+    error,
+    refresh,
+  } = useStoreDatabase();
   const [view, setView] = useState<StoreView>("shop");
   const [category, setCategory] = useState(catalogSettings.allCategoryName);
   const [query, setQuery] = useState("");
@@ -92,6 +99,7 @@ export function Storefront() {
 
   const count = games.reduce((sum, game) => sum + (cart[game.id] ?? 0), 0);
   const selected = games.find((game) => game.id === selectedId);
+
 
   function saveCart(next: CartItems) {
     memoryCartSnapshot = JSON.stringify(next);
@@ -157,6 +165,22 @@ export function Storefront() {
     setSelectedId(game.id);
     setView("product");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  if (status === "loading") {
+    return (
+      <DatabaseLoadingState label="Завантаження даних магазину…" />
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <DatabaseErrorState
+        title="Не вдалося завантажити магазин"
+        message={error}
+        onRetry={() => void refresh()}
+      />
+    );
   }
 
   return (
