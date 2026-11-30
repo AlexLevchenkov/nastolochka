@@ -1,6 +1,7 @@
 import type { AdminProduct, DemoOrder } from "@/features/admin/types";
 import type { Category, Game } from "@/features/catalog/types";
 import type { StoreSettings } from "@/lib/mock-db";
+import type { StoreLoadStatus } from "./store-load-state";
 
 export type StoreSnapshot = {
   products: Game[];
@@ -10,7 +11,7 @@ export type StoreSnapshot = {
 };
 
 export type StoreDatabaseSnapshot = StoreSnapshot & {
-  status: "loading" | "success" | "error";
+  status: StoreLoadStatus;
   error: string | null;
   refresh: () => Promise<void>;
 };

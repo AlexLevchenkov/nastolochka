@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { storeDatabase } from "@/lib/database/client";
 import type { StoreDatabaseSnapshot, StoreSnapshot } from "@/lib/database/types";
+import type { StoreLoadStatus } from "@/lib/database/store-load-state";
 import { mockDb } from "@/lib/mock-db";
 import { getStoreLoadErrorMessage } from "./database/errors";
 
@@ -15,33 +16,49 @@ const fallbackSnapshot: StoreSnapshot = {
 
 export function useStoreDatabase(): StoreDatabaseSnapshot {
   const [snapshot, setSnapshot] = useState<StoreSnapshot>(fallbackSnapshot);
-  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
+  const [status, setStatus] = useState<StoreLoadStatus>("loading");
   const [error, setError] = useState<string | null>(null);
+  const activeRef = useRef(true);
+  const latestRequestRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    const requestId = ++latestRequestRef.current;
     setStatus("loading");
     setError(null);
     try {
       const nextSnapshot = await storeDatabase.getSnapshot();
-      setSnapshot(nextSnapshot);
-      setStatus("success");
+      if (activeRef.current && latestRequestRef.current === requestId) {
+        setSnapshot(nextSnapshot);
+        setStatus("success");
+      }
     } catch (loadError) {
-      setError(getStoreLoadErrorMessage(loadError));
-      setStatus("error");
+      if (activeRef.current && latestRequestRef.current === requestId) {
+        setError(getStoreLoadErrorMessage(loadError));
+        setStatus("error");
+      }
     }
   }, []);
 
   useEffect(() => {
+    activeRef.current = true;
+    const requestId = ++latestRequestRef.current;
     storeDatabase
       .getSnapshot()
       .then((nextSnapshot) => {
-        setSnapshot(nextSnapshot);
-        setStatus("success");
+        if (activeRef.current && latestRequestRef.current === requestId) {
+          setSnapshot(nextSnapshot);
+          setStatus("success");
+        }
       })
       .catch((loadError) => {
-        setError(getStoreLoadErrorMessage(loadError));
-        setStatus("error");
+        if (activeRef.current && latestRequestRef.current === requestId) {
+          setError(getStoreLoadErrorMessage(loadError));
+          setStatus("error");
+        }
       });
+    return () => {
+      activeRef.current = false;
+    };
   }, []);
 
   return {
