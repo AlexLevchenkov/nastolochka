@@ -21,6 +21,7 @@ Before a task, load only the skills needed for that task:
 - [.agents/skills/database/SKILL.md](.agents/skills/database/SKILL.md)
 - [.agents/skills/git/SKILL.md](.agents/skills/git/SKILL.md)
 - [.agents/skills/code-quality/SKILL.md](.agents/skills/code-quality/SKILL.md)
+- [.agents/skills/spec/SKILL.md](.agents/skills/spec/SKILL.md)
 
 The complete index and loading rules are in
 [.agents/skills/README.md](.agents/skills/README.md).
@@ -35,6 +36,7 @@ The complete index and loading rules are in
 - `src/lib/database/` - database contracts, guards and API client.
 - `src/lib/mock-db.ts` - fallback demo data and static mock data.
 - `prisma/` - Prisma schema, migrations and seed.
+- `specs/` - approved feature specifications and implementation briefs.
 - `.storybook/` - Storybook configuration.
 - `vitest.config.mts` - unit and browser test configuration.
 
@@ -51,6 +53,7 @@ Prisma, ESLint, Vitest and Storybook.
 - Use `DATABASE_URL` for Prisma.
 - Add tests for new behavior and add Storybook stories for new visual components.
 - For significant work, clarify requirements before implementation.
+- For significant features, create and approve `specs/<feature>/spec.md` before implementation.
 - For significant work, use a dedicated branch and merge and push both branches.
 - Do not add comments except for genuinely non-obvious logic.
 - Challenge vague, unsafe or unnecessarily complex proposals with a simpler
