@@ -1,6 +1,6 @@
 # Project stabilization
 
-Status: Partially implemented
+Status: Implemented
 
 ## Goal
 
@@ -160,7 +160,7 @@ Tests must cover behavior, not constants or framework internals.
 
 ## Test plan
 
-- [ ] Unit tests for `useStoreDatabase()` loading, success and error paths.
+- [x] Unit tests for `useStoreDatabase()` loading, success and error paths.
 - [x] Unit tests for API client and request guards.
 - [x] Component test or Storybook scenario for admin header.
 - [x] Component test or Storybook scenarios for loading/error states.
