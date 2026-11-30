@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Icon } from "@/components/store/icon";
-import type { IconName } from "@/components/store/icon";
-import type { Category } from "@/features/catalog/types";
+import { Icon } from "@components/store/icon";
+import type { IconName } from "@components/store/icon";
+import type { Category } from "@catalog/types";
 import type { AdminProduct } from "../types";
 
 const categoryIcons: IconName[] = ["grid", "home", "crown", "users", "heart", "sun"];

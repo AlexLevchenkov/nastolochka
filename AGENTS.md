@@ -1,10 +1,10 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-## Next.js
+## This is NOT the Next.js you know
 
-This is not the Next.js version from training data. Read the relevant guide in
-`node_modules/next/dist/docs/` before writing Next.js code. Preserve this block:
-`next dev` may regenerate it.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
 
@@ -34,13 +34,21 @@ The complete index and loading rules are in
 - `src/features/cart/` - cart.
 - `src/features/admin/` - admin UI.
 - `src/lib/database/` - database contracts, guards and API client.
-- `src/lib/mock-db.ts` - fallback demo data and static mock data.
+- `src/lib/demo/` - fallback demo data and static demo access.
+- `src/lib/store/` - React store loading hook.
+- `src/lib/prisma/` - server-side Prisma client.
+- `src/lib/database/` - database contracts, guards, client and repository.
 - `prisma/` - Prisma schema, migrations and seed.
 - `specs/` - approved feature specifications and implementation briefs.
 - `.storybook/` - Storybook configuration.
 - `vitest.config.mts` - unit and browser test configuration.
 
-Use `@/*` for imports from `src/*`.
+Use domain aliases for active folders:
+
+- `@components/*`, `@features/*`
+- `@admin/*`, `@catalog/*`, `@cart/*`
+- `@lib/*`, `@database/*`, `@demo/*`, `@store/*`, `@prisma-lib/*`
+- `@/*` remains available for less common `src/*` paths.
 
 ## Stack
 

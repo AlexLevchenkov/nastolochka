@@ -1,6 +1,6 @@
-import type { AdminProduct } from "@/features/admin/types";
-import type { Category, Game } from "@/features/catalog/types";
-import type { StoreSettings } from "@/lib/mock-db";
+import type { AdminProduct } from "@admin/types";
+import type { Category, Game } from "@catalog/types";
+import type { StoreSettings } from "@demo/mock-db";
 import type {
   SaveCategoryRequest,
   SaveProductRequest,

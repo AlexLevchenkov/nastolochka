@@ -1,4 +1,4 @@
-import { Icon } from "@/components/store/icon";
+import { Icon } from "@components/store/icon";
 import { formatMoney } from "../format";
 import type { Game } from "../types";
 import { GameCover } from "./game-cover";

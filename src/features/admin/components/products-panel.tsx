@@ -1,7 +1,7 @@
 "use client";
 
-import { Icon } from "@/components/store/icon";
-import { storeAdmin } from "@/lib/store-data";
+import { Icon } from "@components/store/icon";
+import { storeAdmin } from "@demo/store-data";
 import { formatAdminMoney } from "../data";
 import type { AdminProduct } from "../types";
 import { StatusBadge } from "./status-badge";

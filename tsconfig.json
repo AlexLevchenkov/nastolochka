@@ -19,7 +19,29 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@app": ["./src/app"],
+      "@app/*": ["./src/app/*"],
+      "@components": ["./src/components/index.ts"],
+      "@components/*": ["./src/components/*"],
+      "@features": ["./src/features/index.ts"],
+      "@features/*": ["./src/features/*"],
+      "@admin": ["./src/features/admin/index.ts"],
+      "@admin/*": ["./src/features/admin/*"],
+      "@cart": ["./src/features/cart/index.ts"],
+      "@cart/*": ["./src/features/cart/*"],
+      "@catalog": ["./src/features/catalog/index.ts"],
+      "@catalog/*": ["./src/features/catalog/*"],
+      "@lib": ["./src/lib"],
+      "@lib/*": ["./src/lib/*"],
+      "@database": ["./src/lib/database/index.ts"],
+      "@database/*": ["./src/lib/database/*"],
+      "@demo": ["./src/lib/demo/index.ts"],
+      "@demo/*": ["./src/lib/demo/*"],
+      "@store": ["./src/lib/store/index.ts"],
+      "@store/*": ["./src/lib/store/*"],
+      "@prisma-lib": ["./src/lib/prisma/index.ts"],
+      "@prisma-lib/*": ["./src/lib/prisma/*"]
     }
   },
   "include": [

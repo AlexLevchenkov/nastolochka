@@ -1,17 +1,13 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { StoreFooter } from "@/components/store/store-footer";
-import { StoreHeader } from "@/components/store/store-header";
-import { CartView } from "@/features/cart/cart-view";
-import { CatalogView } from "@/features/catalog/components/catalog-view";
-import { ProductDetail } from "@/features/catalog/components/product-detail";
-import { StoreHero } from "@/features/catalog/components/store-hero";
-import { includesTwoPlayers } from "@/features/catalog/format";
-import type { CartItems, Game } from "@/features/catalog/types";
+import { DatabaseErrorState, DatabaseLoadingState, StoreFooter, StoreHeader } from "@components";
+import { CartView } from "@cart";
+import { CatalogView, ProductDetail, StoreHero } from "@catalog";
+import { includesTwoPlayers, type CartItems, type Game } from "@catalog";
 import type { StoreView } from "@/features/store/types";
-import { storeCatalog } from "@/lib/store-data";
-import { useStoreDatabase } from "@/lib/use-mock-database";
+import { storeCatalog } from "@demo/store-data";
+import { useStoreDatabase } from "@store/use-store-database";
 
 const cartChangeEvent = "nastolochka-cart-change";
 let memoryCartSnapshot = "";
@@ -65,7 +61,13 @@ function readCart(value: string | null, games: Game[]): CartItems {
 }
 
 export function Storefront() {
-  const { products: games, settings } = useStoreDatabase();
+  const {
+    products: games,
+    settings,
+    status,
+    error,
+    refresh,
+  } = useStoreDatabase();
   const [view, setView] = useState<StoreView>("shop");
   const [category, setCategory] = useState(catalogSettings.allCategoryName);
   const [query, setQuery] = useState("");
@@ -92,6 +94,7 @@ export function Storefront() {
 
   const count = games.reduce((sum, game) => sum + (cart[game.id] ?? 0), 0);
   const selected = games.find((game) => game.id === selectedId);
+
 
   function saveCart(next: CartItems) {
     memoryCartSnapshot = JSON.stringify(next);
@@ -157,6 +160,22 @@ export function Storefront() {
     setSelectedId(game.id);
     setView("product");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  if (status === "loading") {
+    return (
+      <DatabaseLoadingState label="Завантаження даних магазину…" />
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <DatabaseErrorState
+        title="Не вдалося завантажити магазин"
+        message={error}
+        onRetry={() => void refresh()}
+      />
+    );
   }
 
   return (

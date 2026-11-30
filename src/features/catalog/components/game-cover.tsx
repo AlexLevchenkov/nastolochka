@@ -1,4 +1,4 @@
-import { storeStatic } from "@/lib/store-data";
+import { storeStatic } from "@demo/store-data";
 import type { Game } from "../types";
 
 const coverImprint = storeStatic.settings.coverImprint;

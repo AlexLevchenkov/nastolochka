@@ -1,26 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "@/components/store/icon";
-import { AdminHeader } from "./components/admin-header";
-import { AdminSidebar } from "./components/admin-sidebar";
-import { CategoriesPanel } from "./components/categories-panel";
-import { OrderDetails, OrdersPanel } from "./components/orders-panel";
-import { OverviewPanel } from "./components/overview-panel";
-import { ProductsPanel } from "./components/products-panel";
-import { SettingsPanel } from "./components/settings-panel";
-import type { AdminOrder, AdminProduct, AdminSection } from "./types";
-import type { Game } from "@/features/catalog/types";
-import { useStoreDatabase } from "@/lib/use-mock-database";
-import { storeDatabase } from "@/lib/database/client";
-import type { StoreSettings } from "@/lib/mock-db";
-import type { Category } from "@/features/catalog/types";
+import { DatabaseErrorState, DatabaseLoadingState, Icon } from "@components";
+import {
+  AdminHeader,
+  AdminSidebar,
+  CategoriesPanel,
+  OrderDetails,
+  OrdersPanel,
+  OverviewPanel,
+  ProductsPanel,
+  SettingsPanel,
+} from "@admin/components";
+import type { AdminOrder, AdminProduct, AdminSection } from "@admin/types";
+import type { Game } from "@catalog/types";
+import { useStoreDatabase } from "@store/use-store-database";
+import { storeDatabase } from "@database/client";
+import type { StoreSettings } from "@demo/mock-db";
+import type { Category } from "@catalog/types";
 
 const primaryButton =
   "flex min-h-12 items-center gap-2 rounded-lg bg-[#354e3a] px-5 text-sm font-medium text-white hover:bg-[#263f2b] focus-visible:ring-2";
 
 export function AdminPage() {
-  const { products, categories: databaseCategories, settings, orders: demoOrders, refresh } = useStoreDatabase();
+  const {
+    products,
+    categories: databaseCategories,
+    settings,
+    orders: demoOrders,
+    status: databaseStatus,
+    error: databaseError,
+    refresh,
+  } = useStoreDatabase();
   const [page, setPage] = useState<AdminSection>("overview");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(
@@ -65,6 +76,22 @@ export function AdminPage() {
   );
   const maxDailyRevenue = Math.max(...dailyRevenue, 1);
   const currentOrder = orders.find((order) => order.id === selectedOrder);
+
+  if (databaseStatus === "loading") {
+    return (
+      <DatabaseLoadingState label="Завантаження адмін-панелі…" />
+    );
+  }
+
+  if (databaseStatus === "error") {
+    return (
+      <DatabaseErrorState
+        title="Не вдалося завантажити адмін-панель"
+        message={databaseError}
+        onRetry={() => void refresh()}
+      />
+    );
+  }
 
   function navigate(nextPage: AdminSection) {
     setPage(nextPage);

@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import {
   isSaveProductRequest,
   isSaveProductsRequest,
-} from "@/lib/database/guards";
-import { storeRepository } from "@/lib/database/store-repository";
+} from "@database/guards";
+import { storeRepository } from "@database/store-repository";
 
 export async function PUT(request: Request) {
   try {

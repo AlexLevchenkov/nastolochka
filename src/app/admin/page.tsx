@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminPage } from "@/features/admin/admin-page";
+import { AdminPage } from "@admin";
 
 export const metadata: Metadata = {
   title: "Адмінпанель · демо",

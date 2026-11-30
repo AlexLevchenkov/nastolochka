@@ -1,9 +1,9 @@
 import "server-only";
 
-import type { AdminProduct, DemoOrder } from "@/features/admin/types";
-import type { Category, Game } from "@/features/catalog/types";
-import type { StoreSettings } from "@/lib/mock-db";
-import { prisma } from "@/lib/prisma";
+import type { AdminProduct, DemoOrder } from "@admin/types";
+import type { Category, Game } from "@catalog/types";
+import type { StoreSettings } from "@demo/mock-db";
+import { prisma } from "@prisma-lib/client";
 import type { StoreRepository, StoreSnapshot } from "./types";
 
 const categoryIcons = ["grid", "home", "crown", "users", "heart", "sun"] as const;

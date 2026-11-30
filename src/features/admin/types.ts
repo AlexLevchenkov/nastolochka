@@ -1,4 +1,4 @@
-import type { IconName } from "@/components/store/icon";
+import type { IconName } from "@components/store/icon";
 
 export type AdminSection =
   | "overview"

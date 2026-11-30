@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { storeRepository } from "@/lib/database/store-repository";
+import { storeRepository } from "@database/store-repository";
 
 export async function DELETE(
   _request: Request,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { isSaveCategoryRequest } from "@/lib/database/guards";
-import { storeRepository } from "@/lib/database/store-repository";
+import { isSaveCategoryRequest } from "@database/guards";
+import { storeRepository } from "@database/store-repository";
 
 export async function PUT(request: Request) {
   try {

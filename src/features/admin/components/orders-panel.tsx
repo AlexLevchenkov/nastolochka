@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon } from "@/components/store/icon";
+import { Icon } from "@components/store/icon";
 import { formatAdminMoney, orderStatuses } from "../data";
 import type { AdminOrder, AdminSection } from "../types";
 import { StatusBadge } from "./status-badge";

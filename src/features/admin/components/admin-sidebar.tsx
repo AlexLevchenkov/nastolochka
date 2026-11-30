@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/store/icon";
+import { Icon } from "@components/store/icon";
 import { adminNavigation } from "../data";
 import type { AdminSection } from "../types";
 

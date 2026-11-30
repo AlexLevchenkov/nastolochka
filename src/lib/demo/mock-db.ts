@@ -1,5 +1,5 @@
-import type { AdminProduct, DemoOrder } from "@/features/admin/types";
-import type { Category, Game } from "@/features/catalog/types";
+import type { AdminProduct, DemoOrder } from "@admin/types";
+import type { Category, Game } from "@catalog/types";
 
 export type StoreSettings = {
   storeName: string;
