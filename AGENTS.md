@@ -1,47 +1,57 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-## This is NOT the Next.js you know
+## Next.js
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+This is not the Next.js version from training data. Read the relevant guide in
+`node_modules/next/dist/docs/` before writing Next.js code. Preserve this block:
+`next dev` may regenerate it.
 
 <!-- END:nextjs-agent-rules -->
 
-## Короткий контекст проєкту
+# Project agent rules
 
-Настолочка — демо-магазин настільних ігор на Next.js App Router, React, TypeScript і Tailwind CSS 4. Для простих змін орієнтуйся на карту файлів і правила нижче; відкривай решту коду лише якщо задача залежить від нього. Цей опис — швидкий покажчик, джерелом істини лишається код.
+## Required context
 
-### Маршрути й основні файли
+Before a task, load only the skills needed for that task:
 
-- `src/app/page.tsx` — маршрут `/`, підключає `Storefront`.
-- `src/app/admin/page.tsx` — маршрут `/admin`, підключає `AdminPage`.
-- `src/components/storefront.tsx` — координує стан вітрини, каталог, обрані товари й кошик.
-- `src/features/catalog/` — типи товарів, картки, деталі, категорії, фільтри та форматування.
-- `src/features/cart/cart-view.tsx` — відображення кошика та оформлення демозамовлення.
-- `src/features/admin/` — сторінки й компоненти демоадмінки.
-- `src/lib/mock-db.ts` — seed-дані та mock-репозиторії.
-- `src/lib/use-mock-database.ts` — React-підписка на активні товари й налаштування.
-- `.storybook/` — конфігурація Storybook; stories розміщуються біля компонентів.
-- `vitest.config.mts` — конфігурація unit-тестів і тестів Storybook.
+- [.agents/skills/workflow/SKILL.md](.agents/skills/workflow/SKILL.md)
+- [.agents/skills/architecture/SKILL.md](.agents/skills/architecture/SKILL.md)
+- [.agents/skills/components/SKILL.md](.agents/skills/components/SKILL.md)
+- [.agents/skills/testing/SKILL.md](.agents/skills/testing/SKILL.md)
+- [.agents/skills/database/SKILL.md](.agents/skills/database/SKILL.md)
+- [.agents/skills/git/SKILL.md](.agents/skills/git/SKILL.md)
+- [.agents/skills/code-quality/SKILL.md](.agents/skills/code-quality/SKILL.md)
 
-Alias `@/*` відповідає `src/*`.
+The complete index and loading rules are in
+[.agents/skills/README.md](.agents/skills/README.md).
 
-### Дані й поведінка
+## Project map
 
-- Це прототип без серверної бази даних, автентифікації та реальних оплат/доставки.
-- Товари й налаштування, збережені з адмінки, лежать у `localStorage` браузера під ключем `nastolochka-mock-db`. Вони синхронізуються між вкладками того самого браузера, але не між користувачами чи пристроями.
-- Для актуальних товарів і налаштувань у React-компонентах використовуй `useMockDatabase()`. Він дає SSR seed snapshot для безпечної гідрації та підписується на клієнтські зміни.
-- `mockDb.products.findAll()` і `mockDb.settings.get()` повертають seed-дані, а не поточний збережений snapshot. Зміни товарів зберігай через `mockDb.products.saveAll(...)`, налаштувань — через `mockDb.settings.save(...)`; помилки збереження показуй користувачеві.
-- Замовлення, категорії, доставка й промокоди залишаються статичними демоданими. Не описуй їх як реальні чи серверно збережені.
-- Кошик має окреме браузерне сховище; не змішуй його з ключем бази демоданих.
+- `src/app/` - Next.js routes and API handlers.
+- `src/components/` - shared UI.
+- `src/features/catalog/` - catalog types and views.
+- `src/features/cart/` - cart.
+- `src/features/admin/` - admin UI.
+- `src/lib/database/` - database contracts, guards and API client.
+- `src/lib/mock-db.ts` - fallback demo data and static mock data.
+- `prisma/` - Prisma schema, migrations and seed.
+- `.storybook/` - Storybook configuration.
+- `vitest.config.mts` - unit and browser test configuration.
 
-### Storybook і перевірки
+Use `@/*` for imports from `src/*`.
 
-- Потрібен Node.js 20.19 або новіший.
-- `npm run storybook` відкриває Storybook; для першого запуску браузерних тестів виконай `npm run test:install`.
-- `npm test` запускає unit-тести й interaction-тести stories у Chromium через Playwright. Для тестів логіки використовуй `*.test.ts(x)`, для компонентів — сусідні `*.stories.tsx` і `play`-сценарії.
-- Основні перевірки: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; Storybook збирається через `npm run build-storybook`.
-- `npm run test:coverage` показує міру виконаного тестами коду, а не оцінку якості функції.
+## Stack
 
-Деталі всіх npm-скриптів та запуску описані в `README.md`.
+Next.js App Router, React, TypeScript strict mode, Tailwind CSS 4, PostgreSQL,
+Prisma, ESLint, Vitest and Storybook.
+
+## Non-negotiable
+
+- Keep database access out of components.
+- Use `DATABASE_URL` for Prisma.
+- Add tests for new behavior and add Storybook stories for new visual components.
+- For significant work, clarify requirements before implementation.
+- For significant work, use a dedicated branch and merge and push both branches.
+- Do not add comments except for genuinely non-obvious logic.
+- Challenge vague, unsafe or unnecessarily complex proposals with a simpler
+  alternative.

@@ -1,0 +1,39 @@
+# Workflow
+
+## Scope
+
+- Small bug fix or change affecting 1-2 files: implement directly.
+- Significant feature, migration, architecture or cross-cutting change:
+  clarify requirements first.
+- Ask only for information that materially changes the implementation.
+- Present reasonable assumptions when the ambiguity does not block progress.
+- Do not invent suggestions or alternatives “for completeness.” Propose one only
+  when it materially improves correctness, simplicity, safety or maintainability.
+
+## Clarification
+
+Before implementation, confirm:
+
+- Intended behavior and exclusions.
+- Target users or routes.
+- API/data semantics.
+- Acceptance criteria.
+- Whether a UI behavior or design is fixed.
+- Breaking-change risk.
+
+Stop and ask instead of inventing requirements for a high-impact decision.
+
+## During work
+
+- Read relevant code and prior patterns before editing.
+- Prefer small, complete changes.
+- Preserve unrelated work and behavior.
+- If a better approach or a nonsensical pattern is proposed, explain it and
+  recommend the simpler safer alternative.
+- Surface blockers explicitly.
+
+## Completion
+
+- Run the smallest relevant validation, then broader checks if needed.
+- Review the final diff.
+- State what changed and what remains.
