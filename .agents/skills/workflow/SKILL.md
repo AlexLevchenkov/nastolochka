@@ -39,3 +39,7 @@ Stop and ask instead of inventing requirements for a high-impact decision.
 - Review the final diff.
 - State what changed and what remains.
 - Do not merge or close a feature branch as an automatic end-of-cycle action.
+- Before committing a significant update, offer to update
+  `specs/current-state/spec.md` with a short description of planned baseline
+  changes.
+- Update and commit the baseline only after the user confirms it.

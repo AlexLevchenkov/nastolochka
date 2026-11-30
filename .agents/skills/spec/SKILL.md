@@ -13,6 +13,21 @@ Use this skill for significant features or changes that need a written definitio
 7. Add tests with implementation.
 8. Review the diff and verify the acceptance criteria.
 
+## Baseline synchronization
+
+When a significant update is ready to commit:
+
+1. First propose updating `specs/current-state/spec.md`.
+2. Describe briefly what in the baseline will change.
+3. Ask for confirmation before editing the baseline.
+4. After confirmation, update only the sections affected by the implementation.
+5. Commit the implementation and baseline spec together.
+6. Merge and push only after the explicit request to merge and push.
+
+Do not update the baseline as a decorative or speculative action. For small fixes,
+1-2 file changes or work that does not alter the documented project state, omit
+the proposal.
+
 ## Specification
 
 Use `specs/_template.md` unless an existing feature has a stronger local pattern.
