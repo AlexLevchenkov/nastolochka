@@ -54,6 +54,8 @@ Prisma, ESLint, Vitest and Storybook.
 - Add tests for new behavior and add Storybook stories for new visual components.
 - For significant work, clarify requirements before implementation.
 - For significant features, create and approve `specs/<feature>/spec.md` before implementation.
+- Before committing a significant update, propose a short baseline-spec update and
+  wait for confirmation before changing `specs/current-state/spec.md`.
 - For significant work, use a dedicated branch and keep it open by default.
 - Merge and push `main` only after an explicit merge request.
 - Do not add comments except for genuinely non-obvious logic.
