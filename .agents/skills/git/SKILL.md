@@ -6,8 +6,11 @@ Before any significant change:
 
 1. Create a dedicated branch.
 2. Implement and validate the change on that branch.
-3. Merge it into `main`.
-4. Push both `main` and the feature branch to `origin`.
+3. Commit focused changes on the feature branch.
+4. Keep the feature branch open until the user explicitly requests merge or close.
+5. Push the feature branch when the user asks to publish progress or finish work.
+6. Merge into `main` only after an explicit merge request.
+7. Push `main` only when the merge is explicitly requested and completed.
 
 Small fixes affecting 1-2 files may stay on the current branch.
 
@@ -26,4 +29,6 @@ Small fixes affecting 1-2 files may stay on the current branch.
 
 - Never force-push.
 - Resolve merge conflicts without discarding unrelated work.
-- Verify the final `main` status and latest commit.
+- Verify the active branch and working-tree status.
+- Do not switch branches, merge branches or push `main` at the end of a normal cycle
+  unless the user explicitly requests it.

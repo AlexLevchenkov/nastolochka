@@ -4,7 +4,8 @@
 
 - Small bug fix or change affecting 1-2 files: implement directly.
 - Significant feature, migration, architecture or cross-cutting change:
-  clarify requirements first.
+  clarify requirements first, then follow the spec skill and create
+  `specs/<feature>/spec.md` before implementation.
 - Ask only for information that materially changes the implementation.
 - Present reasonable assumptions when the ambiguity does not block progress.
 - Do not invent suggestions or alternatives “for completeness.” Propose one only
@@ -37,3 +38,4 @@ Stop and ask instead of inventing requirements for a high-impact decision.
 - Run the smallest relevant validation, then broader checks if needed.
 - Review the final diff.
 - State what changed and what remains.
+- Do not merge or close a feature branch as an automatic end-of-cycle action.
