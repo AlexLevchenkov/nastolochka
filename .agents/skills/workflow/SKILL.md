@@ -38,3 +38,4 @@ Stop and ask instead of inventing requirements for a high-impact decision.
 - Run the smallest relevant validation, then broader checks if needed.
 - Review the final diff.
 - State what changed and what remains.
+- Do not merge or close a feature branch as an automatic end-of-cycle action.
