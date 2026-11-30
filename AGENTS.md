@@ -34,7 +34,10 @@ The complete index and loading rules are in
 - `src/features/cart/` - cart.
 - `src/features/admin/` - admin UI.
 - `src/lib/database/` - database contracts, guards and API client.
-- `src/lib/mock-db.ts` - fallback demo data and static mock data.
+- `src/lib/demo/` - fallback demo data and static demo access.
+- `src/lib/store/` - React store loading hook.
+- `src/lib/prisma/` - server-side Prisma client.
+- `src/lib/database/` - database contracts, guards, client and repository.
 - `prisma/` - Prisma schema, migrations and seed.
 - `specs/` - approved feature specifications and implementation briefs.
 - `.storybook/` - Storybook configuration.

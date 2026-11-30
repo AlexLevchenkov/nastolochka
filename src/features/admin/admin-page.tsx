@@ -12,9 +12,9 @@ import { ProductsPanel } from "./components/products-panel";
 import { SettingsPanel } from "./components/settings-panel";
 import type { AdminOrder, AdminProduct, AdminSection } from "./types";
 import type { Game } from "@/features/catalog/types";
-import { useStoreDatabase } from "@/lib/use-mock-database";
+import { useStoreDatabase } from "@/lib/store/use-store-database";
 import { storeDatabase } from "@/lib/database/client";
-import type { StoreSettings } from "@/lib/mock-db";
+import type { StoreSettings } from "@/lib/demo/mock-db";
 import type { Category } from "@/features/catalog/types";
 
 const primaryButton =

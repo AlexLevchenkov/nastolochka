@@ -10,7 +10,7 @@ import {
   findPromotion,
   storeStatic,
   type DeliveryMethod,
-} from "@/lib/store-data";
+} from "@/lib/demo/store-data";
 
 type SavedOrder = {
   id: string;

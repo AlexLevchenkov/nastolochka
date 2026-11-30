@@ -1,7 +1,7 @@
 import { Icon } from "@/components/store/icon";
 import { formatMoney } from "../format";
 import type { Game } from "../types";
-import { findDelivery, storeStatic } from "@/lib/store-data";
+import { findDelivery, storeStatic } from "@/lib/demo/store-data";
 import { GameCover } from "./game-cover";
 
 const sampleProductDescription = storeStatic.settings.sampleProductDescription;

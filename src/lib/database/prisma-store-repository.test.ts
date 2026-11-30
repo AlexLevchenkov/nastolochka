@@ -20,7 +20,7 @@ const prismaMock = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/lib/prisma/client", () => ({
   prisma: prismaMock,
 }));
 

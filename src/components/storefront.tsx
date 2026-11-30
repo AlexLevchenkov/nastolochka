@@ -11,8 +11,8 @@ import { DatabaseErrorState, DatabaseLoadingState } from "@/components/database-
 import { includesTwoPlayers } from "@/features/catalog/format";
 import type { CartItems, Game } from "@/features/catalog/types";
 import type { StoreView } from "@/features/store/types";
-import { storeCatalog } from "@/lib/store-data";
-import { useStoreDatabase } from "@/lib/use-mock-database";
+import { storeCatalog } from "@/lib/demo/store-data";
+import { useStoreDatabase } from "@/lib/store/use-store-database";
 
 const cartChangeEvent = "nastolochka-cart-change";
 let memoryCartSnapshot = "";

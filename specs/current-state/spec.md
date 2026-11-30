@@ -111,7 +111,7 @@ UI code must not import Prisma or `@prisma/client`.
 
 ## Demo and fallback behavior
 
-`src/lib/mock-db.ts` provides seed and static demo data, including delivery,
+`src/lib/demo/mock-db.ts` provides seed and static demo data, including delivery,
 promotions and checkout examples.
 
 The React store hook has a demo snapshot fallback while database loading is

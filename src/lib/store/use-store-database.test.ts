@@ -3,7 +3,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getStoreLoadErrorMessage } from "./database/errors";
+import { getStoreLoadErrorMessage } from "@/lib/database/errors";
 
 const getSnapshotMock = vi.hoisted(() => vi.fn());
 
@@ -13,7 +13,7 @@ vi.mock("@/lib/database/client", () => ({
   },
 }));
 
-import { useStoreDatabase } from "./use-mock-database";
+import { useStoreDatabase } from "./use-store-database";
 
 const snapshot = {
   products: [],

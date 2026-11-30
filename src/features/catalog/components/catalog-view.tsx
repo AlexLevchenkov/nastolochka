@@ -1,5 +1,5 @@
 import { Icon } from "@/components/store/icon";
-import { storeCatalog } from "@/lib/store-data";
+import { storeCatalog } from "@/lib/demo/store-data";
 import type { Game } from "../types";
 import { GameCard } from "./game-card";
 
