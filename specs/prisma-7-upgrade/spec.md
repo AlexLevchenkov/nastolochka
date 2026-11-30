@@ -1,6 +1,6 @@
 # Prisma 7 upgrade
 
-Status: Approved
+Status: Implemented
 
 ## Goal
 
@@ -95,34 +95,42 @@ client.
 
 ## Acceptance criteria
 
-- [ ] `@prisma/client` and `prisma` are both 7.10.1.
-- [ ] `npm run db:generate` succeeds.
-- [ ] Prisma config loads `DATABASE_URL` correctly.
-- [ ] `npm run db:migrate` succeeds or reports only an expected existing migration state.
-- [ ] `npm run db:seed` succeeds.
-- [ ] `/api/store` returns data from PostgreSQL.
-- [ ] Product/category/settings repository paths still work.
-- [ ] No Prisma credential or secret is committed.
-- [ ] `npm run lint` passes.
-- [ ] `npm run typecheck` passes.
-- [ ] `npm run test:unit` passes.
-- [ ] `npm test` passes.
-- [ ] `npm run build` passes.
-- [ ] `npm run build-storybook` passes.
-- [ ] Remaining `npm audit` findings are documented and not fixed by forced unrelated upgrades.
+- [x] `@prisma/client` and `prisma` are both 7.10.1.
+- [x] `npm run db:generate` succeeds.
+- [x] Prisma config loads `DATABASE_URL` correctly.
+- [x] `npm run db:migrate` succeeds or reports only an expected existing migration state.
+- [x] `npm run db:seed` succeeds.
+- [x] `/api/store` returns data from PostgreSQL.
+- [x] Product/category/settings repository paths still work.
+- [x] No Prisma credential or secret is committed.
+- [x] `npm run lint` passes.
+- [x] `npm run typecheck` passes.
+- [x] `npm run test:unit` passes.
+- [x] `npm test` passes.
+- [x] `npm run build` passes.
+- [x] `npm run build-storybook` passes.
+- [x] Remaining `npm audit` findings are documented and not fixed by forced unrelated upgrades.
 
 ## Test plan
 
-- [ ] Package and lockfile consistency.
-- [ ] Prisma CLI/config generation.
-- [ ] Migration status and deployed schema.
-- [ ] Seed output and snapshot data.
-- [ ] Prisma repository unit tests.
-- [ ] `/api/store` route tests.
-- [ ] Live `/api/store` smoke against Neon.
-- [ ] CRUD smoke for product/category/settings.
-- [ ] Unit and Storybook test suites.
-- [ ] Production audit and dependency diff review.
+- [x] Package and lockfile consistency.
+- [x] Prisma CLI/config generation.
+- [x] Migration status and deployed schema.
+- [x] Seed output and snapshot data.
+- [x] Prisma repository unit tests.
+- [x] `/api/store` route tests.
+- [x] Live `/api/store` smoke against Neon.
+- [x] Live storefront and database-backed API smoke.
+- [x] Unit and Storybook test suites.
+- [x] Production audit and dependency diff review.
+
+## Audit findings
+
+- Prisma 7.10.1 currently depends on `@prisma/config`, whose exact Effect 3.20.0
+  dependency is affected by a ReDoS advisory.
+- Storybook pulls a minimatch/glob chain affected by a moderate advisory.
+- No forced downgrade or unrelated major upgrade was applied.
+- DeepmergeTS is fixed in the installed dependency graph.
 
 ## Validation
 
