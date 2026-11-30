@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Icon } from "@components";
-import { formatMoney, GameCover, type CartItems, type Game } from "@catalog";
+import { formatMoney, GameCover } from "@catalog";
+import type { CartItems, Game } from "@catalog";
 import {
   findDelivery,
   findPromotion,
