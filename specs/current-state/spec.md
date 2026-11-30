@@ -97,6 +97,9 @@ React component
 ```
 
 UI code must not import Prisma or `@prisma/client`.
+Frequent source areas use domain aliases such as `@components/*`,
+`@catalog/*`, `@admin/*`, `@database/*`, `@demo/*`, `@store/*` and
+`@prisma-lib/*`.
 
 ## Contracts and validation
 

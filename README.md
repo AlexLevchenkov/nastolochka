@@ -35,7 +35,9 @@ types/                спільні типи TypeScript
 
 Усі seed-дані та статичні демодані зібрані в `src/lib/demo/mock-db.ts`, а фасад до них — у `src/lib/demo/store-data.ts`. Основні товари, категорії, замовлення та налаштування завантажуються через API-репозиторій і PostgreSQL. UI не звертається до Prisma напряму. Кошик окремо зберігається в браузерному сховищі і не змішується з ключем mock-бази.
 
-Alias `@/*` вказує на `src/*`, наприклад: `import { something } from "@/lib/something"`.
+Підтримуються доменні alias-и: `@components/*`, `@features/*`,
+`@admin/*`, `@catalog/*`, `@cart/*`, `@lib/*`, `@database/*`, `@demo/*`,
+`@store/*`, `@prisma-lib/*`. Alias `@/*` вказує на `src/*` для решти шляхів.
 
 ## Запуск
 

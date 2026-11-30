@@ -14,6 +14,17 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(dirname, "src"),
+      "@app": path.resolve(dirname, "src/app"),
+      "@components": path.resolve(dirname, "src/components"),
+      "@features": path.resolve(dirname, "src/features"),
+      "@admin": path.resolve(dirname, "src/features/admin"),
+      "@cart": path.resolve(dirname, "src/features/cart"),
+      "@catalog": path.resolve(dirname, "src/features/catalog"),
+      "@lib": path.resolve(dirname, "src/lib"),
+      "@database": path.resolve(dirname, "src/lib/database"),
+      "@demo": path.resolve(dirname, "src/lib/demo"),
+      "@store": path.resolve(dirname, "src/lib/store"),
+      "@prisma-lib": path.resolve(dirname, "src/lib/prisma"),
     },
   },
   test: {

@@ -1,4 +1,4 @@
-import { storeAdmin } from "@/lib/demo/store-data";
+import { storeAdmin } from "@demo/store-data";
 import { adminNavigation } from "../data";
 import type { AdminSection } from "../types";
 

@@ -1,4 +1,4 @@
-import { mockDb, type DeliveryMethod } from "@/lib/demo/mock-db";
+import { mockDb, type DeliveryMethod } from "@demo/mock-db";
 
 export type { DeliveryMethod };
 

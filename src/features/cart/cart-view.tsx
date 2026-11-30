@@ -1,16 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "@/components/store/icon";
-import { formatMoney } from "@/features/catalog/format";
-import type { CartItems, Game } from "@/features/catalog/types";
-import { GameCover } from "@/features/catalog/components/game-cover";
+import { Icon } from "@components";
+import { formatMoney, GameCover, type CartItems, type Game } from "@catalog";
 import {
   findDelivery,
   findPromotion,
   storeStatic,
   type DeliveryMethod,
-} from "@/lib/demo/store-data";
+} from "@demo/store-data";
 
 type SavedOrder = {
   id: string;

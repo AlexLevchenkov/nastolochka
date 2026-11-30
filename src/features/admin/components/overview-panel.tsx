@@ -1,4 +1,4 @@
-import { Icon } from "@/components/store/icon";
+import { Icon } from "@components/store/icon";
 import { formatAdminMoney } from "../data";
 import type { AdminOrder, AdminProduct } from "../types";
 

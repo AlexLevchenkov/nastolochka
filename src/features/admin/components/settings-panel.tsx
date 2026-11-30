@@ -1,4 +1,4 @@
-import type { StoreSettings } from "@/lib/demo/mock-db";
+import type { StoreSettings } from "@demo/mock-db";
 
 const buttonClass =
   "flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#dce0d3] bg-white px-4 text-sm transition hover:bg-[#eff2e8] focus-visible:ring-2 focus-visible:ring-[#72845f]";

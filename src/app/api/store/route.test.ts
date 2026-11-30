@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getSnapshotMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/database/store-repository", () => ({
+vi.mock("@database/store-repository", () => ({
   storeRepository: {
     getSnapshot: getSnapshotMock,
   },

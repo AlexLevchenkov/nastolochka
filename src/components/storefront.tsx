@@ -1,18 +1,13 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { StoreFooter } from "@/components/store/store-footer";
-import { StoreHeader } from "@/components/store/store-header";
-import { CartView } from "@/features/cart/cart-view";
-import { CatalogView } from "@/features/catalog/components/catalog-view";
-import { ProductDetail } from "@/features/catalog/components/product-detail";
-import { StoreHero } from "@/features/catalog/components/store-hero";
-import { DatabaseErrorState, DatabaseLoadingState } from "@/components/database-state";
-import { includesTwoPlayers } from "@/features/catalog/format";
-import type { CartItems, Game } from "@/features/catalog/types";
+import { DatabaseErrorState, DatabaseLoadingState, StoreFooter, StoreHeader } from "@components";
+import { CartView } from "@cart";
+import { CatalogView, ProductDetail, StoreHero } from "@catalog";
+import { includesTwoPlayers, type CartItems, type Game } from "@catalog";
 import type { StoreView } from "@/features/store/types";
-import { storeCatalog } from "@/lib/demo/store-data";
-import { useStoreDatabase } from "@/lib/store/use-store-database";
+import { storeCatalog } from "@demo/store-data";
+import { useStoreDatabase } from "@store/use-store-database";
 
 const cartChangeEvent = "nastolochka-cart-change";
 let memoryCartSnapshot = "";

@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { storeDatabase } from "@/lib/database/client";
-import type { StoreDatabaseSnapshot, StoreSnapshot } from "@/lib/database/types";
-import type { StoreLoadStatus } from "@/lib/database/store-load-state";
-import { mockDb } from "@/lib/demo/mock-db";
-import { getStoreLoadErrorMessage } from "@/lib/database/errors";
+import { storeDatabase } from "@database/client";
+import type { StoreDatabaseSnapshot, StoreSnapshot } from "@database/types";
+import type { StoreLoadStatus } from "@database/store-load-state";
+import { mockDb } from "@demo/mock-db";
+import { getStoreLoadErrorMessage } from "@database/errors";
 
 const fallbackSnapshot: StoreSnapshot = {
   products: mockDb.products.findAll(),

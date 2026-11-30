@@ -43,7 +43,12 @@ The complete index and loading rules are in
 - `.storybook/` - Storybook configuration.
 - `vitest.config.mts` - unit and browser test configuration.
 
-Use `@/*` for imports from `src/*`.
+Use domain aliases for active folders:
+
+- `@components/*`, `@features/*`
+- `@admin/*`, `@catalog/*`, `@cart/*`
+- `@lib/*`, `@database/*`, `@demo/*`, `@store/*`, `@prisma-lib/*`
+- `@/*` remains available for less common `src/*` paths.
 
 ## Stack
 
