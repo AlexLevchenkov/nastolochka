@@ -165,9 +165,9 @@ Tests must cover behavior, not constants or framework internals.
 - [x] Component test or Storybook scenario for admin header.
 - [x] Component test or Storybook scenarios for loading/error states.
 - [x] Repository test for mapping or mutation behavior where infrastructure permits.
-- [ ] Manual `/` and `/admin` UI checks with network available.
-- [ ] Manual `/` and `/admin` checks with `/api/store` blocked.
-- [ ] Manual mutation failure check.
+- [x] Manual `/` and `/admin` UI checks with network available.
+- [x] Manual `/` and `/admin` checks with `/api/store` blocked.
+- [x] Manual mutation failure check.
 
 ## Validation
 
