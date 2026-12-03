@@ -96,17 +96,6 @@ async function main() {
     },
   });
 
-  await prisma.order.createMany({
-    data: [
-      { id: "1048", customer: "Олена Коваленко", city: "Київ", productId: 1, quantity: 2, status: "Нове", day: 0 },
-      { id: "1047", customer: "Андрій Мельник", city: "Львів", productId: 2, quantity: 1, status: "В обробці", day: 1 },
-      { id: "1046", customer: "Марія Бондар", city: "Дніпро", productId: 5, quantity: 2, status: "Відправлено", day: 2 },
-      { id: "1045", customer: "Ігор Шевченко", city: "Одеса", productId: 3, quantity: 1, status: "Нове", day: 3 },
-      { id: "1044", customer: "Софія Ткаченко", city: "Вінниця", productId: 4, quantity: 1, status: "Виконано", day: 4 },
-      { id: "1043", customer: "Дмитро Лисенко", city: "Полтава", productId: 6, quantity: 3, status: "Виконано", day: 5 },
-    ],
-    skipDuplicates: true,
-  });
 }
 
 main()

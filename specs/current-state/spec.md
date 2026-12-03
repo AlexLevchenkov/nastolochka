@@ -41,6 +41,10 @@ future specs build on an explicit baseline instead of repeating completed work.
 - `GET /api/admin/sessions` lists active sessions.
 - `DELETE /api/admin/sessions/[id]` revokes one session.
 - `DELETE /api/admin/users/[id]/sessions` revokes all account sessions.
+- `POST /api/orders` creates or returns an idempotent customer order.
+- `GET /api/admin/orders` lists persisted customer orders.
+- `GET /api/admin/orders/[id]` returns order details.
+- `PATCH /api/admin/orders/[id]/status` changes an order status.
 - `GET /api/store` returns the store snapshot.
 - `PUT /api/store/products` replaces/saves the provided product list.
 - `POST /api/store/products` creates or updates one product.
@@ -61,6 +65,7 @@ The storefront supports:
 - Product details.
 - Add/remove cart quantities.
 - Demo checkout with static delivery and promotion examples.
+- Server-backed checkout for purchase requests.
 - Store name, slogan and contact information from the store snapshot.
 
 The cart is browser-local under `nastolochka-cart`. It is not stored in PostgreSQL.
@@ -82,6 +87,8 @@ The admin UI supports:
 - Administrator account creation and deactivation.
 - Role changes between `owner` and `admin`.
 - Password changes and session revocation.
+- Persisted customer orders with item snapshots and contact data.
+- Admin order details and status changes.
 
 Admin orders and revenue remain demo data. Products, categories and store settings
 are persisted through PostgreSQL.
@@ -108,6 +115,8 @@ The Prisma schema contains:
 - `Order`
 - `AdminUser`
 - `AdminSession`
+- `CustomerOrder`
+- `CustomerOrderItem`
 
 Relations and fields are defined in `prisma/schema.prisma`.
 

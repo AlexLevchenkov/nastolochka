@@ -38,6 +38,10 @@ export function CartView({
   const [promoMessage, setPromoMessage] = useState("");
   const [saved, setSaved] = useState<SavedOrder | null>(null);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    crypto.randomUUID(),
+  );
 
   const items = games.filter((game) => (cart[game.id] ?? 0) > 0);
   const count = items.reduce((sum, game) => sum + cart[game.id], 0);
@@ -73,15 +77,14 @@ export function CartView({
           <Icon name="bag" />
         </span>
         <p className="mt-5 text-sm font-semibold text-[#5d694e]">
-          ДЕМО · ЗБЕРЕЖЕНО НА ЦЬОМУ ПРИСТРОЇ
+          ЗАМОВЛЕННЯ ПРИЙНЯТО
         </p>
         <h1 className="mt-3 font-serif text-3xl">
           Ваш ігровий вечір сплановано!
         </h1>
         <p className="mt-4 text-sm leading-7">
-          Чернетка № {saved.id} · {formatMoney(saved.total)}. Дані залишилися
-          лише у вашому браузері. Магазин не отримав замовлення, кошти не
-          списувалися й доставка не замовлена.
+          Замовлення № {saved.id} · {formatMoney(saved.total)}. Оплата та
+          доставка узгоджуються окремо після обробки заявки.
         </p>
         <button
           onClick={shop}
@@ -202,45 +205,60 @@ export function CartView({
             {checkout && (
               <form
                 className="mt-7 rounded-2xl border border-[#dddfd3] p-5 md:p-7"
-                onSubmit={(event) => {
+                onSubmit={async (event) => {
                   event.preventDefault();
+                  if (submitting) {
+                    return;
+                  }
                   const form = new FormData(event.currentTarget);
-                  const id = `NS-${Date.now().toString().slice(-8)}`;
+                  setSubmitting(true);
+                  setError("");
                   try {
-                    localStorage.setItem(
-                      "nastolochka-order-draft",
-                      JSON.stringify({
-                        id,
-                        createdAt: new Date().toISOString(),
-                        customer: Object.fromEntries(form.entries()),
+                    const response = await fetch("/api/orders", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        idempotencyKey,
+                        customerName: form.get("name"),
+                        phone: form.get("phone"),
+                        email: form.get("email"),
+                        city: form.get("city"),
+                        deliveryMethod: delivery,
+                        branch: form.get("branch") || undefined,
+                        comment: form.get("comment") || undefined,
+                        promotionCode: promo || undefined,
                         items: items.map((game) => ({
-                          id: game.id,
-                          name: game.name,
-                          price: game.price,
+                          productId: game.id,
                           quantity: cart[game.id],
                         })),
-                        delivery,
-                        subtotal,
-                        discount,
-                        shipping,
-                        total,
-                        status: "local-demo",
                       }),
-                    );
+                    });
+                    const payload = await response.json() as {
+                      number?: string;
+                      total?: number;
+                      error?: string;
+                    };
+                    if (!response.ok || !payload.number) {
+                      throw new Error(payload.error ?? "Не вдалося оформити замовлення.");
+                    }
                     clear();
-                    setSaved({ id, total });
+                    setSaved({ id: payload.number, total: payload.total ?? total });
+                    setIdempotencyKey(crypto.randomUUID());
                     setError("");
-                  } catch {
+                  } catch (submitError) {
                     setError(
-                      "Браузер не дозволив збереження. Перевірте налаштування сховища та спробуйте ще раз. Кошик не змінено.",
+                      submitError instanceof Error
+                        ? submitError.message
+                        : "Не вдалося оформити замовлення.",
                     );
+                  } finally {
+                    setSubmitting(false);
                   }
                 }}
               >
                 <h2 className="font-serif text-2xl">Контактні дані</h2>
                 <p className="mt-2 text-sm leading-6 text-[#62695b]">
-                  Демонстраційне оформлення: дані нікуди не надсилаються. Для
-                  перевірки використовуйте тестові дані.
+                  Дані замовлення надійдуть до магазину для подальшої обробки.
                 </p>
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
                   <label className="min-w-0 text-sm">
@@ -314,7 +332,7 @@ export function CartView({
                   />
                 </label>
                 <div className="mt-5 rounded-lg bg-[#edf0e7] p-4 text-sm leading-6">
-                  Оплата в деморежимі відсутня. Банківські дані не потрібні.
+                  Оплата й доставка узгоджуються після підтвердження заявки.
                 </div>
                 <label className="mt-4 flex min-h-11 items-start gap-3 text-sm leading-6">
                   <input
@@ -323,8 +341,7 @@ export function CartView({
                     className="mt-1.5 h-4 w-4 shrink-0 accent-[#41573f]"
                   />
                   <span>
-                    Розумію, що зберігаю лише локальну чернетку, а не надсилаю
-                    справжнє замовлення.
+                    Погоджуюсь на обробку контактних даних для оформлення замовлення.
                   </span>
                 </label>
                 {error && (
@@ -334,9 +351,10 @@ export function CartView({
                 )}
                 <button
                   type="submit"
+                  disabled={submitting}
                   className="mt-5 min-h-12 w-full rounded-lg bg-[#354b39] px-4 text-sm text-white focus-visible:ring-2"
                 >
-                  Зберегти демозамовлення · {formatMoney(total)}
+                  {submitting ? "Оформлюємо…" : `Підтвердити замовлення · ${formatMoney(total)}`}
                 </button>
               </form>
             )}
@@ -508,8 +526,7 @@ function OrderSummary({
         </button>
       )}
       <p className="mt-4 text-sm leading-6 text-[#62695b]">
-        Демокошик зберігається в цьому браузері. Реальні замовлення, оплата та
-        доставка ще не підключені.
+        Кошик зберігається в цьому браузері. Замовлення підтверджується окремо.
       </p>
     </aside>
   );

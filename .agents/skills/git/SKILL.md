@@ -27,6 +27,9 @@ Small fixes affecting 1-2 files may stay on the current branch.
 
 ## Completion
 
+- When implementation and validation are complete, ask whether to create a commit.
+- Ask separately about pushing and merging; do not perform GitHub publication or
+  merge actions without an explicit request.
 - Never force-push.
 - Resolve merge conflicts without discarding unrelated work.
 - Verify the active branch and working-tree status.

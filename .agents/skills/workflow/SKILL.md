@@ -42,6 +42,9 @@ Stop and ask instead of inventing requirements for a high-impact decision.
 - Run the smallest relevant validation, then broader checks if needed.
 - Review the final diff.
 - State what changed and what remains.
+- When everything is complete, ask whether to create a commit.
+- After a commit is created, ask separately whether to push and merge.
+- Do not commit, push or merge unless the user explicitly requests it.
 - Do not merge or close a feature branch as an automatic end-of-cycle action.
 - Before committing a significant update, offer to update
   `specs/current-state/spec.md` with a short description of planned baseline
