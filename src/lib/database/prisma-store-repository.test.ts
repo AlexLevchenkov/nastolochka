@@ -11,7 +11,7 @@ const prismaMock = vi.hoisted(() => ({
     update: vi.fn(),
     delete: vi.fn(),
   },
-  order: {
+  customerOrder: {
     findMany: vi.fn(),
   },
   storeSettings: {
@@ -57,7 +57,7 @@ describe("PrismaStoreRepository", () => {
         color: "#d7ded1",
       },
     ]);
-    prismaMock.order.findMany.mockResolvedValue([]);
+    prismaMock.customerOrder.findMany.mockResolvedValue([]);
     prismaMock.storeSettings.findUnique.mockResolvedValue({
       storeName: "Nastolochka",
       slogan: "Місце гри",

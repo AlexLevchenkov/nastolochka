@@ -46,16 +46,36 @@ model StoreSettings {
   updatedAt                DateTime @updatedAt
 }
 
-model Order {
-  id       String      @id
-  customer String
-  city     String
+model CustomerOrder {
+  id             Int                @id @default(autoincrement())
+  number         String             @unique
+  idempotencyKey String             @unique
+  customerName   String
+  phone          String
+  email          String
+  city           String
+  deliveryMethod String
+  branch         String?
+  comment        String?
+  subtotal       Int
+  discount       Int
+  shipping       Int
+  total          Int
+  status         String             @default("Нове")
+  items          CustomerOrderItem[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+}
+
+model CustomerOrderItem {
+  id        Int           @id @default(autoincrement())
+  orderId   Int
+  order     CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId Int
-  quantity Int
-  status   String
-  day      Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  name      String
+  price     Int
+  quantity  Int
+  createdAt DateTime      @default(now())
 }
 
 model AdminUser {

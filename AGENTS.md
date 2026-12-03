@@ -75,6 +75,10 @@ Prisma, ESLint, Vitest and Storybook.
 - Before committing a significant update, propose a short baseline-spec update and
   wait for confirmation before changing `specs/current-state/spec.md`.
 - For significant work, use a dedicated branch and keep it open by default.
+- When implementation and validation are complete, ask once whether to create
+  a commit and, after the commit decision, whether to push and merge.
+- Do not commit, push or merge automatically after implementation unless the
+  user explicitly requests those actions.
 - Merge and push `main` only after an explicit merge request.
 - Do not add comments except for genuinely non-obvious logic.
 - Challenge vague, unsafe or unnecessarily complex proposals with a simpler

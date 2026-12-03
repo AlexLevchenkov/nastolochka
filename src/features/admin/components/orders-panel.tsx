@@ -37,7 +37,7 @@ export function OrdersPanel({
             {page === "overview" ? "Останні замовлення" : "Усі замовлення"}
           </h2>
           <p className="mt-1 text-xs text-[#69755e]">
-            Вигадані дані для перегляду дизайну
+            Реальні заявки з магазину
           </p>
         </div>
         {page === "overview" ? (
@@ -108,7 +108,7 @@ export function OrdersPanel({
                 <td className="pr-4">
                   <button
                     onClick={() => onSelectOrder(order.id)}
-                    aria-label={`Переглянути демозамовлення ${order.id}`}
+                    aria-label={`Переглянути замовлення ${order.id}`}
                     className="flex min-h-11 w-11 items-center justify-center rounded-lg hover:bg-[#eaf0e1] focus-visible:ring-2"
                   >
                     <Icon name="arrow" />
@@ -131,15 +131,17 @@ export function OrdersPanel({
 export function OrderDetails({
   order,
   onClose,
+  onStatusChange,
 }: {
   order: AdminOrder;
   onClose: () => void;
+  onStatusChange?: (status: AdminOrder["status"]) => void;
 }) {
   return (
     <section className="mt-5 rounded-2xl border border-[#e0e4d8] bg-white p-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-serif text-2xl">
-          Демозамовлення #{order.id}
+          Замовлення #{order.number ?? order.id}
         </h2>
         <button onClick={onClose} className={buttonClass}>
           Закрити
@@ -148,11 +150,37 @@ export function OrderDetails({
       <p className="mt-4 text-sm">
         {order.customer} · {order.city}
       </p>
-      <p className="mt-3 text-sm">
-        {order.game.name} × {order.quantity} · {formatAdminMoney(order.total)}
-      </p>
-      <div className="mt-4">
+      {order.phone && <p className="mt-2 text-sm">{order.phone} · {order.email}</p>}
+      {order.deliveryMethod && (
+        <p className="mt-2 text-sm">
+          Доставка: {order.deliveryMethod === "post" ? "Нова пошта" : "Самовивіз"}
+          {order.branch ? ` · ${order.branch}` : ""}
+        </p>
+      )}
+      <div className="mt-4 space-y-2">
+        {(order.items ?? [{ productId: order.product, name: order.game.name, price: order.game.price, quantity: order.quantity }]).map((item) => (
+          <p key={item.productId} className="text-sm">
+            {item.name} × {item.quantity} · {formatAdminMoney(item.price * item.quantity)}
+          </p>
+        ))}
+      </div>
+      {order.comment && <p className="mt-4 text-sm text-[#69755e]">Коментар: {order.comment}</p>}
+      <div className="mt-5 flex flex-wrap items-center gap-3">
         <StatusBadge status={order.status} />
+        {onStatusChange && (
+          <select
+            aria-label="Змінити статус замовлення"
+            value={order.status}
+            onChange={(event) =>
+              onStatusChange(event.target.value as AdminOrder["status"])
+            }
+            className={`${inputClass} max-w-52`}
+          >
+            {orderStatuses.filter((item) => item !== "Усі статуси").map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+        )}
       </div>
     </section>
   );

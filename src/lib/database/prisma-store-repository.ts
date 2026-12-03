@@ -24,7 +24,10 @@ export class PrismaStoreRepository implements StoreRepository {
         orderBy: { id: "asc" },
       }),
       prisma.category.findMany({ orderBy: { id: "asc" } }),
-      prisma.order.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.customerOrder.findMany({
+        include: { items: true },
+        orderBy: { createdAt: "desc" },
+      }),
       prisma.storeSettings.findUnique({ where: { id: 1 } }),
     ]);
 
@@ -55,13 +58,14 @@ export class PrismaStoreRepository implements StoreRepository {
         color: category.color,
       })),
       orders: orders.map((order): DemoOrder => ({
-        id: order.id,
-        customer: order.customer,
+        id: order.number,
+        customer: order.customerName,
         city: order.city,
-        product: order.productId,
-        quantity: order.quantity,
+        product: order.items[0]?.productId ?? 0,
+        quantity:
+          order.items.reduce((sum, item) => sum + item.quantity, 0),
         status: order.status as DemoOrder["status"],
-        day: order.day,
+        day: 0,
       })),
       settings: {
         storeName: settings.storeName,

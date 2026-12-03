@@ -31,7 +31,6 @@ export function AdminPage() {
     products,
     categories: databaseCategories,
     settings,
-    orders: demoOrders,
     status: databaseStatus,
     error: databaseError,
     refresh,
@@ -47,6 +46,7 @@ export function AdminPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
+  const [adminOrders, setAdminOrders] = useState<AdminOrder[]>([]);
 
   useEffect(() => {
     void fetch("/api/admin/auth/me")
@@ -61,23 +61,71 @@ export function AdminPage() {
       .catch(() => setRole("admin"));
   }, []);
 
+  useEffect(() => {
+    void fetch("/api/admin/orders")
+      .then((response) => response.json() as Promise<{
+        orders?: Array<{
+          id: number;
+          number: string;
+          customerName: string;
+          phone: string;
+          email: string;
+          city: string;
+          deliveryMethod: "post" | "pickup";
+          branch?: string;
+          comment?: string;
+          subtotal: number;
+          discount: number;
+          shipping: number;
+          total: number;
+          status: AdminOrder["status"];
+          items: Array<{ productId: number; name: string; price: number; quantity: number }>;
+        }>;
+      }>)
+      .then((payload) => {
+        setAdminOrders(
+          (payload.orders ?? []).map((order) => {
+            const first = order.items[0];
+            return {
+              id: order.number,
+              databaseId: order.id,
+              number: order.number,
+              customer: order.customerName,
+              city: order.city,
+              phone: order.phone,
+              email: order.email,
+              branch: order.branch,
+              comment: order.comment,
+              deliveryMethod: order.deliveryMethod,
+              subtotal: order.subtotal,
+              discount: order.discount,
+              shipping: order.shipping,
+              product: first?.productId ?? 0,
+              quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
+              status: order.status,
+              day: 0,
+              total: order.total,
+              items: order.items,
+              game: {
+                id: first?.productId ?? 0,
+                name: first?.name ?? "Кілька товарів",
+                category: "",
+                price: first?.price ?? order.total,
+                color: "#d7ded1",
+                ink: "#284f45",
+              },
+            };
+          }),
+        );
+      })
+      .catch(() => setAdminOrders([]));
+  }, []);
+
   const adminProducts = products.map(toAdminProduct);
   const categories = databaseCategories.map((category) => category.name);
   const categoryRecords = databaseCategories;
 
-  const orders: AdminOrder[] = demoOrders.map((order) => {
-    const game = products.find((product) => product.id === order.product);
-    if (!game) {
-      throw new Error(
-        `Demo order ${order.id} references missing product ${order.product}.`,
-      );
-    }
-    return {
-      ...order,
-      game: toAdminProduct(game),
-      total: game.price * order.quantity,
-    };
-  });
+  const orders: AdminOrder[] = adminOrders;
 
   const filteredOrders = orders.filter(
     (order) =>
@@ -215,6 +263,44 @@ export function AdminPage() {
     }
   }
 
+  async function changeOrderStatus(
+    order: AdminOrder,
+    status: AdminOrder["status"],
+  ) {
+    if (!order.databaseId) {
+      return;
+    }
+    try {
+      const response = await fetch(
+        `/api/admin/orders/${order.databaseId}/status`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        },
+      );
+      const payload = await response.json() as { error?: string };
+      if (!response.ok) {
+        throw new Error(payload.error ?? "Не вдалося змінити статус.");
+      }
+      setAdminOrders((current) =>
+        current.map((item) =>
+          item.databaseId === order.databaseId
+            ? { ...item, status }
+            : item,
+        ),
+      );
+      setError("");
+      setMessage("Статус замовлення змінено.");
+    } catch (statusError) {
+      setError(
+        statusError instanceof Error
+          ? statusError.message
+          : "Не вдалося змінити статус.",
+      );
+    }
+  }
+
   async function logout() {
     await fetch("/api/admin/auth/logout", { method: "POST" });
     router.push("/admin/login");
@@ -322,6 +408,9 @@ export function AdminPage() {
             <OrderDetails
               order={currentOrder}
               onClose={() => setSelectedOrder(null)}
+              onStatusChange={(status) =>
+                void changeOrderStatus(currentOrder, status)
+              }
             />
           )}
 

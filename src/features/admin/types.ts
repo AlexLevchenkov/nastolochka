@@ -33,6 +33,22 @@ export type DemoOrder = {
 export type AdminOrder = DemoOrder & {
   game: AdminProduct;
   total: number;
+  databaseId?: number;
+  number?: string;
+  phone?: string;
+  email?: string;
+  branch?: string;
+  comment?: string;
+  deliveryMethod?: "post" | "pickup";
+  subtotal?: number;
+  discount?: number;
+  shipping?: number;
+  items?: Array<{
+    productId: number;
+    name: string;
+    price: number;
+    quantity: number;
+  }>;
 };
 
 export type AdminNavigationItem = {
