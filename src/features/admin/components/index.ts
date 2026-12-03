@@ -8,3 +8,4 @@ export * from "./settings-panel";
 export * from "./status-badge";
 export * from "./admin-login-form";
 export * from "./admin-logout-button";
+export * from "./administrators-panel";

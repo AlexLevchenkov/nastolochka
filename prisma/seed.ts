@@ -42,10 +42,15 @@ async function main() {
   if (adminUsername && adminPassword) {
     await prisma.adminUser.upsert({
       where: { username: adminUsername },
-      update: { passwordHash: hashPassword(adminPassword), active: true },
+      update: {
+        passwordHash: hashPassword(adminPassword),
+        role: "owner",
+        active: true,
+      },
       create: {
         username: adminUsername,
         passwordHash: hashPassword(adminPassword),
+        role: "owner",
       },
     });
   }

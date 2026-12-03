@@ -7,6 +7,9 @@ Use this skill for significant features or changes that need a written definitio
 1. Clarify the request until behavior, exclusions and acceptance criteria are sufficient.
 2. Check the relevant code and existing patterns.
 3. Create a specification in `specs/<feature>/spec.md`.
+   Write the specification in English. Summarize its main points in Ukrainian
+   in chat.
+   Include the standard Test plan and Edge cases and errors sections.
 4. Present the specification for approval before implementation.
 5. Split approved work into independently testable tasks.
 6. Implement against acceptance criteria.

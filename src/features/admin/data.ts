@@ -6,6 +6,7 @@ export const adminNavigation: AdminNavigationItem[] = [
   { id: "orders", label: "Замовлення", icon: "bag" },
   { id: "categories", label: "Категорії", icon: "home" },
   { id: "settings", label: "Налаштування", icon: "sliders" },
+  { id: "administrators", label: "Адміністратори", icon: "users" },
 ];
 
 export const orderStatuses = [

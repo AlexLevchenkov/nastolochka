@@ -5,7 +5,8 @@ export type AdminSection =
   | "products"
   | "orders"
   | "categories"
-  | "settings";
+  | "settings"
+  | "administrators";
 
 export type AdminProduct = {
   id: number;

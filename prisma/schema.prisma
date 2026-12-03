@@ -62,6 +62,7 @@ model AdminUser {
   id           Int            @id @default(autoincrement())
   username     String         @unique
   passwordHash String
+  role         String         @default("owner")
   active       Boolean        @default(true)
   sessions     AdminSession[]
   createdAt    DateTime       @default(now())

@@ -10,6 +10,6 @@ export async function GET(request: Request) {
     );
   }
   return NextResponse.json({
-    user: { id: user.id, username: user.username },
+    user: { id: user.id, username: user.username, role: user.role },
   });
 }

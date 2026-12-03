@@ -10,6 +10,7 @@ describe("admin demo data", () => {
       "orders",
       "categories",
       "settings",
+      "administrators",
     ]);
   });
 
