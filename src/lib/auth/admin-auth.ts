@@ -54,6 +54,14 @@ export async function requireAdmin(request: Request) {
   return session?.user ?? null;
 }
 
+export async function requireOwner(request: Request) {
+  const user = await requireAdmin(request);
+  if (!user || user.role !== "owner") {
+    return null;
+  }
+  return user;
+}
+
 export async function createAdminSession(userId: number) {
   const token = randomBytes(32).toString("base64url");
   await prisma.adminSession.create({

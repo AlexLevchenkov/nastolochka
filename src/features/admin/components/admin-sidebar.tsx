@@ -7,10 +7,12 @@ export function AdminSidebar({
   page,
   newOrders,
   onNavigate,
+  role,
 }: {
   page: AdminSection;
   newOrders: number;
   onNavigate: (page: AdminSection) => void;
+  role: "owner" | "admin";
 }) {
   return (
     <aside className="flex flex-col border-b border-[#e0e4d8] bg-[#fafbf7] p-5 lg:min-h-screen lg:border-r lg:border-b-0">
@@ -34,7 +36,9 @@ export function AdminSidebar({
         aria-label="Розділи адмінпанелі"
         className="flex gap-2 overflow-x-auto lg:flex-col"
       >
-        {adminNavigation.map((item) => (
+        {adminNavigation
+          .filter((item) => item.id !== "administrators" || role === "owner")
+          .map((item) => (
           <button
             key={item.id}
             onClick={() => onNavigate(item.id)}

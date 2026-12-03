@@ -34,6 +34,13 @@ future specs build on an explicit baseline instead of repeating completed work.
 - `POST /api/admin/auth/login` creates an administrator session.
 - `POST /api/admin/auth/logout` revokes an administrator session.
 - `GET /api/admin/auth/me` returns the authenticated administrator.
+- `GET /api/admin/users` and `POST /api/admin/users` manage owner-visible accounts.
+- `PATCH /api/admin/users/[id]` changes an account role.
+- `DELETE /api/admin/users/[id]` deactivates an account.
+- `PATCH /api/admin/password` changes an account password.
+- `GET /api/admin/sessions` lists active sessions.
+- `DELETE /api/admin/sessions/[id]` revokes one session.
+- `DELETE /api/admin/users/[id]/sessions` revokes all account sessions.
 - `GET /api/store` returns the store snapshot.
 - `PUT /api/store/products` replaces/saves the provided product list.
 - `POST /api/store/products` creates or updates one product.
@@ -71,11 +78,18 @@ The admin UI supports:
 - Store settings edit.
 - Login and logout.
 - Server-side session validation for `/admin` and admin mutation APIs.
+- Owner-only administrator account management.
+- Administrator account creation and deactivation.
+- Role changes between `owner` and `admin`.
+- Password changes and session revocation.
 
 Admin orders and revenue remain demo data. Products, categories and store settings
 are persisted through PostgreSQL.
 Administrator accounts and sessions are persisted in PostgreSQL. Passwords are
 stored only as scrypt hashes, while session records store hashed random tokens.
+Administrator accounts have an `owner` or `admin` role. Owners manage
+administrator accounts and sessions; regular administrators have no
+account-management UI or API access.
 
 ## Database
 

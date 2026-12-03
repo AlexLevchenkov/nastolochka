@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DatabaseErrorState, DatabaseLoadingState, Icon } from "@components";
 import {
   AdminHeader,
   AdminLogoutButton,
+  AdministratorsPanel,
   AdminSidebar,
   CategoriesPanel,
   OrderDetails,
@@ -36,6 +37,7 @@ export function AdminPage() {
     refresh,
   } = useStoreDatabase();
   const [page, setPage] = useState<AdminSection>("overview");
+  const [role, setRole] = useState<"owner" | "admin">("admin");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(
     "Усі категорії",
@@ -45,6 +47,19 @@ export function AdminPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetch("/api/admin/auth/me")
+      .then((response) => response.json() as Promise<{
+        user?: { role?: "owner" | "admin" };
+      }>)
+      .then((payload) => {
+        if (payload.user?.role) {
+          setRole(payload.user.role);
+        }
+      })
+      .catch(() => setRole("admin"));
+  }, []);
 
   const adminProducts = products.map(toAdminProduct);
   const categories = databaseCategories.map((category) => category.name);
@@ -212,6 +227,7 @@ export function AdminPage() {
         page={page}
         newOrders={orders.filter((order) => order.status === "Нове").length}
         onNavigate={navigate}
+        role={role}
       />
       <div className="min-w-0">
         <AdminHeader page={page} />
@@ -229,6 +245,7 @@ export function AdminPage() {
                       orders: "Замовлення",
                       categories: "Категорії",
                       settings: "Налаштування",
+                      administrators: "Адміністратори",
                       overview: "Огляд магазину",
                     }[page]}
               </h1>
@@ -340,6 +357,15 @@ export function AdminPage() {
             <SettingsPanel
               settings={settings}
               onSubmit={saveSettings}
+            />
+          )}
+
+          {page === "administrators" && role === "owner" && (
+            <AdministratorsPanel
+              onPasswordChanged={() => {
+                router.push("/admin/login");
+                router.refresh();
+              }}
             />
           )}
 

@@ -58,6 +58,8 @@ Prisma, ESLint, Vitest and Storybook.
 ## Non-negotiable
 
 - Complete every approved `spec.md` requirement before finishing the task.
+- Write feature specifications in English.
+- Present the main planned changes in Ukrainian in chat.
 - Before completion, review the full spec and verify every acceptance-criteria
   item and test-plan item against the implementation and validation results.
 - Do not mark a spec item complete or describe the work as finished while any
