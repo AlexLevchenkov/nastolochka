@@ -57,6 +57,14 @@ Prisma, ESLint, Vitest and Storybook.
 
 ## Non-negotiable
 
+- Complete every approved `spec.md` requirement before finishing the task.
+- Before completion, review the full spec and verify every acceptance-criteria
+  item and test-plan item against the implementation and validation results.
+- Do not mark a spec item complete or describe the work as finished while any
+  required implementation, test, Storybook scenario or manual check remains
+  undone.
+- Surface unresolved spec items explicitly and finish them or obtain approval
+  to defer or revise them before completion.
 - Keep database access out of components.
 - Use `DATABASE_URL` for Prisma.
 - Add tests for new behavior and add Storybook stories for new visual components.

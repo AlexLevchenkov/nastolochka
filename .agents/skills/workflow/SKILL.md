@@ -35,6 +35,10 @@ Stop and ask instead of inventing requirements for a high-impact decision.
 
 ## Completion
 
+- Read the approved feature spec end to end and verify every acceptance criterion
+  and test-plan item before finishing.
+- Do not complete or claim completion while a required spec item remains undone.
+- Explicitly state any item that could not be completed or must be deferred.
 - Run the smallest relevant validation, then broader checks if needed.
 - Review the final diff.
 - State what changed and what remains.

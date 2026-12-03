@@ -12,24 +12,28 @@ future specs build on an explicit baseline instead of repeating completed work.
 - Customer storefront demo.
 - Product catalog and category browsing.
 - Shopping cart UI.
-- Admin demo.
+- Admin UI protected by database-backed authentication.
 - PostgreSQL persistence through Prisma.
 - API-based data access.
 - Unit, Storybook and build validation.
 
 ## Out of scope
 
-- User authentication.
 - Real payment processing.
 - Real delivery/provider integration.
 - A production order workflow.
 - Server-side cart persistence.
-- Multi-user authorization for admin mutations.
+- Public registration and password recovery.
+- External identity providers and multi-factor authentication.
 
 ## Implemented routes
 
 - `/` renders the storefront.
-- `/admin` renders the admin UI.
+- `/admin` renders the authenticated admin UI.
+- `/admin/login` renders the administrator login UI.
+- `POST /api/admin/auth/login` creates an administrator session.
+- `POST /api/admin/auth/logout` revokes an administrator session.
+- `GET /api/admin/auth/me` returns the authenticated administrator.
 - `GET /api/store` returns the store snapshot.
 - `PUT /api/store/products` replaces/saves the provided product list.
 - `POST /api/store/products` creates or updates one product.
@@ -65,9 +69,13 @@ The admin UI supports:
 - Category create and edit.
 - Category delete with protection for categories that contain products.
 - Store settings edit.
+- Login and logout.
+- Server-side session validation for `/admin` and admin mutation APIs.
 
 Admin orders and revenue remain demo data. Products, categories and store settings
 are persisted through PostgreSQL.
+Administrator accounts and sessions are persisted in PostgreSQL. Passwords are
+stored only as scrypt hashes, while session records store hashed random tokens.
 
 ## Database
 
@@ -84,6 +92,8 @@ The Prisma schema contains:
 - `Product`
 - `StoreSettings`
 - `Order`
+- `AdminUser`
+- `AdminSession`
 
 Relations and fields are defined in `prisma/schema.prisma`.
 

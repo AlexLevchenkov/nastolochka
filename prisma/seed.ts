@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { hashPassword } from "../src/lib/auth/password";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -36,6 +37,19 @@ const products = [
 ] as const;
 
 async function main() {
+  const adminUsername = process.env.ADMIN_USERNAME;
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (adminUsername && adminPassword) {
+    await prisma.adminUser.upsert({
+      where: { username: adminUsername },
+      update: { passwordHash: hashPassword(adminPassword), active: true },
+      create: {
+        username: adminUsername,
+        passwordHash: hashPassword(adminPassword),
+      },
+    });
+  }
+
   await prisma.category.createMany({
     data: categories,
     skipDuplicates: true,
