@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { DatabaseErrorState, DatabaseLoadingState, Icon } from "@components";
 import {
   AdminHeader,
+  AdminLogoutButton,
   AdminSidebar,
   CategoriesPanel,
   OrderDetails,
@@ -23,6 +25,7 @@ const primaryButton =
   "flex min-h-12 items-center gap-2 rounded-lg bg-[#354e3a] px-5 text-sm font-medium text-white hover:bg-[#263f2b] focus-visible:ring-2";
 
 export function AdminPage() {
+  const router = useRouter();
   const {
     products,
     categories: databaseCategories,
@@ -197,6 +200,12 @@ export function AdminPage() {
     }
   }
 
+  async function logout() {
+    await fetch("/api/admin/auth/logout", { method: "POST" });
+    router.push("/admin/login");
+    router.refresh();
+  }
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#f5f6f0] font-sans text-[#303d30] lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <AdminSidebar
@@ -336,7 +345,10 @@ export function AdminPage() {
 
           <footer className="mt-8 flex flex-wrap justify-between gap-3 border-t border-[#dfe4d5] pt-5 text-xs text-[#69755e]">
             <p>Nastolochka · Створено для часу разом</p>
-            <p>Товари й налаштування · Збереження в PostgreSQL</p>
+            <div className="flex items-center gap-4">
+              <p>Товари й налаштування · Збереження в PostgreSQL</p>
+              <AdminLogoutButton onLogout={() => void logout()} />
+            </div>
           </footer>
         </main>
       </div>

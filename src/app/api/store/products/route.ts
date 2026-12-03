@@ -5,8 +5,15 @@ import {
   isSaveProductsRequest,
 } from "@database/guards";
 import { storeRepository } from "@database/store-repository";
+import { requireAdmin } from "@lib/auth/admin-auth";
 
 export async function PUT(request: Request) {
+  if (!(await requireAdmin(request))) {
+    return NextResponse.json(
+      { error: "Потрібна автентифікація." },
+      { status: 401 },
+    );
+  }
   try {
     const payload: unknown = await request.json();
     if (!isSaveProductsRequest(payload)) {
@@ -32,6 +39,12 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!(await requireAdmin(request))) {
+    return NextResponse.json(
+      { error: "Потрібна автентифікація." },
+      { status: 401 },
+    );
+  }
   try {
     const payload: unknown = await request.json();
     if (!isSaveProductRequest(payload)) {

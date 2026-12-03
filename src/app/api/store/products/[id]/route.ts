@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
 
 import { storeRepository } from "@database/store-repository";
+import { requireAdmin } from "@lib/auth/admin-auth";
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!(await requireAdmin(request))) {
+    return NextResponse.json(
+      { error: "Потрібна автентифікація." },
+      { status: 401 },
+    );
+  }
   try {
     const { id } = await context.params;
     const parsedId = Number(id);

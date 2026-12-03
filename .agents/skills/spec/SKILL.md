@@ -12,6 +12,10 @@ Use this skill for significant features or changes that need a written definitio
 6. Implement against acceptance criteria.
 7. Add tests with implementation.
 8. Review the diff and verify the acceptance criteria.
+9. Before completion, compare every acceptance-criteria item and every test-plan
+   item with the implementation and validation results.
+10. Do not mark the feature complete or mark spec items checked while required
+    work remains undone; surface blockers or obtain explicit approval to defer.
 
 ## Baseline synchronization
 
