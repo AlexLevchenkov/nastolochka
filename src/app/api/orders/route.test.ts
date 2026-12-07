@@ -89,6 +89,27 @@ describe("POST /api/orders", () => {
     });
   });
 
+  it("rejects unpublished products at checkout", async () => {
+    findOrderMock.mockResolvedValue(null);
+    findProductsMock.mockResolvedValue([]);
+
+    const response = await POST(request({
+      idempotencyKey: "idem-key-123456",
+      customerName: "Олена Коваленко",
+      phone: "+380671234567",
+      email: "olena@example.com",
+      city: "Київ",
+      deliveryMethod: "pickup",
+      items: [{ productId: 1, quantity: 1 }],
+    }));
+
+    expect(response.status).toBe(400);
+    expect(findProductsMock).toHaveBeenCalledWith({
+      where: { id: { in: [1] }, isPublished: true },
+    });
+    expect(createOrderMock).not.toHaveBeenCalled();
+  });
+
   it("uses enabled database promotions and delivery pricing", async () => {
     findOrderMock.mockResolvedValue(null);
     findProductsMock.mockResolvedValue([

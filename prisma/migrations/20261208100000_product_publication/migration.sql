@@ -1,0 +1,5 @@
+ALTER TABLE "Product"
+ADD COLUMN "isPublished" BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TABLE "Product"
+ALTER COLUMN "isPublished" SET DEFAULT false;

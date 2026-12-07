@@ -153,6 +153,21 @@ export function ProductsPanel({
                 </div>
               </fieldset>
             )}
+            <label className="flex min-h-11 items-center gap-2 text-sm md:col-span-3">
+              <input
+                type="checkbox"
+                aria-label="Опублікувати товар"
+                checked={editing.isPublished}
+                onChange={(event) =>
+                  onSetEditing({
+                    ...editing,
+                    isPublished: event.target.checked,
+                  })
+                }
+                className="h-4 w-4 accent-[#41573f]"
+              />
+              Опублікувати товар у вітрині
+            </label>
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
             <button className={`${buttonClass} font-semibold`}>
@@ -197,7 +212,7 @@ export function ProductsPanel({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[650px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-y border-[#e7eadf] bg-[#f8f9f4] text-[#68745e]">
               <tr>
                 {["Товар", "Артикул", "Категорії", "Ціна", "Видимість", ""].map(
@@ -251,10 +266,28 @@ export function ProductsPanel({
                     {formatAdminMoney(product.price)}
                   </td>
                   <td className="px-5 py-4">
-                    <StatusBadge status="Опубліковано" />
+                    <StatusBadge
+                      status={
+                        product.isPublished
+                          ? "Опубліковано"
+                          : "Не опубліковано"
+                      }
+                    />
                   </td>
                   <td className="pr-4">
                     <div className="flex gap-2">
+                      <button
+                        aria-label={`${product.isPublished ? "Вимкнути" : "Опублікувати"} ${product.name}`}
+                        onClick={() =>
+                          onSave({
+                            ...product,
+                            isPublished: !product.isPublished,
+                          })
+                        }
+                        className={buttonClass}
+                      >
+                        {product.isPublished ? "Вимкнути" : "Опублікувати"}
+                      </button>
                       <button
                         onClick={() => {
                           onSetEditing(product);

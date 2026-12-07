@@ -69,6 +69,7 @@ export class PrismaStoreRepository implements StoreRepository {
   async getSnapshot(): Promise<StoreSnapshot> {
     const [products, categories, settings, deliveryOptions, promotions] = await Promise.all([
       prisma.product.findMany({
+        where: { isPublished: true },
         include: {
           categories: {
             include: { category: true },
@@ -128,6 +129,32 @@ export class PrismaStoreRepository implements StoreRepository {
       deliveryOptions: deliveryOptions.map(mapDeliveryOption),
       promotions: promotions.map(mapPromotion),
     };
+  }
+
+  async getAdminProducts(): Promise<AdminProduct[]> {
+    const products = await prisma.product.findMany({
+      include: {
+        categories: {
+          include: { category: true },
+          orderBy: { categoryId: "asc" },
+        },
+      },
+      orderBy: { id: "asc" },
+    });
+
+    return products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      categories: product.categories.map((assignment) => assignment.category.name),
+      primaryCategory:
+        product.categories.find((assignment) => assignment.isPrimary)?.category
+          .name ?? null,
+      price: product.price,
+      color: product.color,
+      ink: product.ink,
+      badge: product.badge ?? undefined,
+      isPublished: product.isPublished,
+    }));
   }
 
   async getCheckoutConfiguration(): Promise<CheckoutConfiguration> {
@@ -231,6 +258,7 @@ export class PrismaStoreRepository implements StoreRepository {
         color: product.color,
         ink: product.ink,
         badge: product.badge,
+        isPublished: product.isPublished,
       },
       {
         ...newProductDefaults,
@@ -240,6 +268,7 @@ export class PrismaStoreRepository implements StoreRepository {
         color: product.color,
         ink: product.ink,
         badge: product.badge,
+        isPublished: product.isPublished,
       },
     );
   }
@@ -325,6 +354,7 @@ export class PrismaStoreRepository implements StoreRepository {
         duration: product.duration,
         age: product.age,
         badge: product.badge,
+        isPublished: false,
       },
     );
   }

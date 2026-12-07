@@ -59,7 +59,8 @@ function isAdminProduct(value: unknown): value is AdminProduct {
     isFiniteNumber(value.price) &&
     isString(value.color) &&
     isString(value.ink) &&
-    (value.badge === undefined || isString(value.badge))
+    (value.badge === undefined || isString(value.badge)) &&
+    typeof value.isPublished === "boolean"
   );
 }
 

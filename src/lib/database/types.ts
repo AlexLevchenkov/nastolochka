@@ -28,6 +28,7 @@ export type DatabaseErrorResponse = {
 
 export interface StoreDatabase {
   getSnapshot(): Promise<StoreSnapshot>;
+  getAdminProducts(): Promise<AdminProduct[]>;
   getCheckoutConfiguration(): Promise<CheckoutConfiguration>;
   saveProducts(products: Game[]): Promise<Game[]>;
   saveProduct(product: AdminProduct): Promise<Game>;
@@ -42,6 +43,7 @@ export interface StoreDatabase {
 
 export interface StoreRepository {
   getSnapshot(): Promise<StoreSnapshot>;
+  getAdminProducts(): Promise<AdminProduct[]>;
   getCheckoutConfiguration(): Promise<CheckoutConfiguration>;
   saveProducts(products: Game[]): Promise<Game[]>;
   saveSettings(settings: StoreSettings): Promise<StoreSettings>;

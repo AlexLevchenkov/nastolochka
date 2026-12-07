@@ -70,6 +70,7 @@ describe("PrismaStoreRepository", () => {
         duration: "30–45",
         age: "10+",
         badge: "Хіт",
+        isPublished: true,
       },
     ]);
     prismaMock.category.findMany.mockResolvedValue([
@@ -113,6 +114,46 @@ describe("PrismaStoreRepository", () => {
     expect(snapshot.promotions[0]?.code).toBe("NASTO10");
     expect(snapshot).not.toHaveProperty("orders");
     expect(prismaMock.customerOrder.findMany).not.toHaveBeenCalled();
+    expect(prismaMock.product.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { isPublished: true } }),
+    );
+  });
+
+  it("returns published and unpublished products to the admin", async () => {
+    prismaMock.product.findMany.mockResolvedValue([
+      {
+        id: 14,
+        name: "Опублікована гра",
+        categories: [],
+        price: 1090,
+        color: "#d7ded1",
+        ink: "#284f45",
+        badge: "Хіт",
+        isPublished: true,
+      },
+      {
+        id: 15,
+        name: "Чернетка",
+        categories: [{ category: { name: "Сімейні" }, isPrimary: true }],
+        price: 990,
+        color: "#d7ded1",
+        ink: "#284f45",
+        badge: null,
+        isPublished: false,
+      },
+    ]);
+
+    const products = await new PrismaStoreRepository().getAdminProducts();
+
+    expect(products.map((product) => product.isPublished)).toEqual([
+      true,
+      false,
+    ]);
+    expect(products[1]).toMatchObject({
+      name: "Чернетка",
+      categories: ["Сімейні"],
+      primaryCategory: "Сімейні",
+    });
   });
 
   it("saves product category assignments atomically", async () => {
@@ -143,6 +184,7 @@ describe("PrismaStoreRepository", () => {
       price: 990,
       color: "#d7ded1",
       ink: "#284f45",
+      isPublished: true,
     });
 
     expect(saved.categories).toEqual(["Сімейні", "Для двох"]);
@@ -157,6 +199,63 @@ describe("PrismaStoreRepository", () => {
         { productId: 15, categoryId: 2, isPrimary: true },
       ],
     });
+    expect(prismaMock.product.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({ isPublished: true }),
+        create: expect.objectContaining({ isPublished: true }),
+      }),
+    );
+  });
+
+  it("creates bulk-saved products as unpublished", async () => {
+    prismaMock.category.findMany.mockResolvedValue([]);
+    prismaMock.product.upsert.mockResolvedValue({
+      id: 15,
+      name: "Нова гра",
+      subtitle: "Опис",
+      price: 990,
+      oldPrice: null,
+      color: "#d7ded1",
+      ink: "#284f45",
+      art: "forest",
+      players: "2–4",
+      duration: "30",
+      age: "8+",
+      badge: null,
+    });
+    prismaMock.product.findMany.mockResolvedValue([]);
+    prismaMock.storeSettings.findUnique.mockResolvedValue({
+      storeName: "Nastolochka",
+      slogan: "Місце гри",
+      contactEmail: "hello@example.com",
+      coverImprint: "woodland",
+      sampleProductDescription: "Опис магазину",
+    });
+    prismaMock.deliveryOption.findMany.mockResolvedValue([]);
+    prismaMock.promotion.findMany.mockResolvedValue([]);
+
+    await new PrismaStoreRepository().saveProducts([
+      {
+        id: 15,
+        name: "Нова гра",
+        subtitle: "Опис",
+        categories: [],
+        primaryCategory: null,
+        price: 990,
+        color: "#d7ded1",
+        ink: "#284f45",
+        art: "forest",
+        players: "2–4",
+        duration: "30",
+        age: "8+",
+      },
+    ]);
+
+    expect(prismaMock.product.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ isPublished: false }),
+      }),
+    );
   });
 
   it("saves a categoryless product without a primary category", async () => {
@@ -184,11 +283,18 @@ describe("PrismaStoreRepository", () => {
       price: 990,
       color: "#d7ded1",
       ink: "#284f45",
+      isPublished: false,
     });
 
     expect(saved.categories).toEqual([]);
     expect(saved.primaryCategory).toBeNull();
     expect(prismaMock.productCategory.createMany).not.toHaveBeenCalled();
+    expect(prismaMock.product.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ isPublished: false }),
+        update: expect.objectContaining({ isPublished: false }),
+      }),
+    );
   });
 
   it("rejects unknown categories before writing a product", async () => {
@@ -203,6 +309,7 @@ describe("PrismaStoreRepository", () => {
         price: 990,
         color: "#d7ded1",
         ink: "#284f45",
+        isPublished: false,
       }),
     ).rejects.toThrow('Категорію "Невідома" не знайдено.');
     expect(prismaMock.$transaction).toHaveBeenCalledOnce();

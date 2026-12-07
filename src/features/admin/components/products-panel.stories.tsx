@@ -12,6 +12,7 @@ const product: AdminProduct = {
   color: "#d7ded1",
   ink: "#284f45",
   badge: "Хіт продажів",
+  isPublished: true,
 };
 
 const meta = {
@@ -104,6 +105,41 @@ export const SavesCategorylessProduct: Story = {
       ...product,
       categories: [],
       primaryCategory: null,
+    });
+  },
+};
+
+export const StartsUnpublished: Story = {
+  args: {
+    editing: { ...product, isPublished: false },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const publication = canvas.getByRole("checkbox", {
+      name: "Опублікувати товар",
+    });
+    await expect(publication).not.toBeChecked();
+    await userEvent.click(publication);
+    await expect(args.onSetEditing).toHaveBeenCalledWith({
+      ...product,
+      isPublished: true,
+    });
+  },
+};
+
+export const PublishesFromTheProductList: Story = {
+  args: {
+    editing: null,
+    products: [{ ...product, isPublished: false }],
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Опублікувати Каскадія" }),
+    );
+    await expect(args.onSave).toHaveBeenCalledWith({
+      ...product,
+      isPublished: true,
     });
   },
 };

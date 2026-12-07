@@ -41,6 +41,7 @@ describe("POST /api/store/products", () => {
             price: 990,
             color: "#d7ded1",
             ink: "#284f45",
+            isPublished: false,
           },
         }),
       }),

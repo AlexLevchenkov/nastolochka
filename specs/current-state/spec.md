@@ -35,6 +35,8 @@ future specs build on an explicit baseline instead of repeating completed work.
 - `GET /api/admin/auth/me` returns the authenticated administrator.
 - `GET /api/admin/checkout-config` returns delivery options and promotions to
   authenticated administrators.
+- `GET /api/admin/products` lists published and unpublished products for
+  authenticated administrators.
 - `GET /api/admin/users` and `POST /api/admin/users` manage owner-visible accounts.
 - `PATCH /api/admin/users/[id]` changes an account role.
 - `DELETE /api/admin/users/[id]` deactivates an account.
@@ -67,6 +69,8 @@ The storefront supports:
 
 - Game listing and category filtering; products appear under every assigned
   category, while cards and detail pages show the primary category.
+- Only published products appear in the public catalog; checkout rejects
+  unpublished products, including stale cart entries.
 - Search.
 - Maximum price, two-player and sale filters.
 - Cheap, expensive and popular ordering.
@@ -89,6 +93,8 @@ The authenticated admin UI supports:
 - Product list, search and category filtering across all product assignments.
 - Product create and edit with multiple optional categories and one explicitly
   selected primary category when assignments exist.
+- Product publication controls; new products start unpublished, and admins can
+  publish or unpublish products from the list or editor.
 - Product delete.
 - Category create and edit.
 - Category delete with protection for categories that contain products.
@@ -135,6 +141,9 @@ The Prisma schema contains:
 - `AdminSession`
 
 Relations and fields are defined in `prisma/schema.prisma`.
+`Product.isPublished` defaults to `false` for new records; the publication
+migration preserves existing products as published, and seed products are
+explicitly published.
 Products may have no category assignments; each product with assignments has
 exactly one primary assignment. Category deletion remains blocked while any
 product is assigned to that category.
@@ -156,6 +165,8 @@ React component
 
 The public store snapshot contains products, categories, store settings, enabled
 delivery options and active promotions; it does not contain customer orders.
+The snapshot includes published products only; the protected admin products
+endpoint returns all publication states.
 Product DTOs expose `categories: string[]` and
 `primaryCategory: string | null`; category filters match any assignment.
 Protected admin order APIs provide order details and creation timestamps.
@@ -206,9 +217,11 @@ The project uses:
 Focused coverage includes database-backed store snapshots, checkout
 configuration, API validation and authorization, server-side order totals,
 admin order metrics, multi-category assignments, primary category selection,
-categoryless products and store loading/error states. Storybook interaction
-tests cover category filtering and presentation, checkout options, admin
-settings and authenticated admin identity.
+categoryless products, publication filtering and persistence, admin product
+authorization, unavailable unpublished products, and store loading/error
+states. Storybook interaction tests cover category filtering and presentation,
+product publication controls, checkout options, admin settings and
+authenticated admin identity.
 
 ## Development rules
 

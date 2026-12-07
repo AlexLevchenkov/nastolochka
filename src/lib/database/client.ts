@@ -34,6 +34,13 @@ export const storeDatabase: StoreDatabase = {
     );
   },
 
+  async getAdminProducts(): Promise<AdminProduct[]> {
+    const payload = await readJson<{ products: AdminProduct[] }>(
+      await fetch("/api/admin/products", { cache: "no-store" }),
+    );
+    return payload.products;
+  },
+
   async getCheckoutConfiguration(): Promise<CheckoutConfiguration> {
     return readJson<CheckoutConfiguration>(
       await fetch("/api/admin/checkout-config", { cache: "no-store" }),

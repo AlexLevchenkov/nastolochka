@@ -21,7 +21,6 @@ import type {
   AdminProduct,
   AdminSection,
 } from "@admin/types";
-import type { Game } from "@catalog/types";
 import { calculateOrderMetrics } from "./data";
 import { useStoreDatabase } from "@store/use-store-database";
 import { storeDatabase } from "@database/client";
@@ -66,13 +65,17 @@ const primaryButton =
 export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
   const router = useRouter();
   const {
-    products,
     categories: databaseCategories,
     settings,
     status: databaseStatus,
     error: databaseError,
     refresh,
   } = useStoreDatabase();
+  const [adminProducts, setAdminProducts] = useState<AdminProduct[]>([]);
+  const [adminProductsLoading, setAdminProductsLoading] = useState(true);
+  const [adminProductsError, setAdminProductsError] = useState<string | null>(
+    null,
+  );
   const [page, setPage] = useState<AdminSection>("overview");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>(
@@ -99,6 +102,41 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
     } finally {
       setCheckoutConfigurationLoading(false);
     }
+  }, []);
+
+  const loadAdminProducts = useCallback(async () => {
+    const products = await storeDatabase.getAdminProducts();
+    setAdminProducts(products);
+    setAdminProductsError(null);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    storeDatabase
+      .getAdminProducts()
+      .then((products) => {
+        if (active) {
+          setAdminProducts(products);
+          setAdminProductsError(null);
+        }
+      })
+      .catch((productError: unknown) => {
+        if (active) {
+          setAdminProductsError(
+            productError instanceof Error
+              ? productError.message
+              : "Не вдалося завантажити товари.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setAdminProductsLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -191,7 +229,20 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
       .finally(() => setOrdersLoading(false));
   }, [loadAdminOrders]);
 
-  const adminProducts = products.map(toAdminProduct);
+  const retryAdminProducts = useCallback(() => {
+    setAdminProductsLoading(true);
+    setAdminProductsError(null);
+    void loadAdminProducts()
+      .catch((productError: unknown) => {
+        setAdminProductsError(
+          productError instanceof Error
+            ? productError.message
+            : "Не вдалося завантажити товари.",
+        );
+      })
+      .finally(() => setAdminProductsLoading(false));
+  }, [loadAdminProducts]);
+
   const categories = databaseCategories.map((item) => item.name);
   const categoryRecords = databaseCategories;
 
@@ -209,19 +260,33 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
 
   if (
     databaseStatus === "loading" ||
+    (adminProductsLoading &&
+      (page === "overview" || page === "products" || page === "categories")) ||
     (ordersLoading && (page === "overview" || page === "orders"))
   ) {
     return (
       <DatabaseLoadingState label="Завантаження адмін-панелі…" />
     );
   }
-
   if (databaseStatus === "error") {
     return (
       <DatabaseErrorState
         title="Не вдалося завантажити адмін-панель"
         message={databaseError}
         onRetry={() => void refresh()}
+      />
+    );
+  }
+
+  if (
+    adminProductsError &&
+    (page === "overview" || page === "products" || page === "categories")
+  ) {
+    return (
+      <DatabaseErrorState
+        title="Не вдалося завантажити товари"
+        message={adminProductsError}
+        onRetry={retryAdminProducts}
       />
     );
   }
@@ -253,12 +318,14 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
 
   function startNewProduct() {
     setPage("products");
-    const nextId = Math.max(0, ...products.map((product) => product.id)) + 1;
+    const nextId =
+      Math.max(0, ...adminProducts.map((product) => product.id)) + 1;
     setEditing({
       id: nextId,
       name: "",
       categories: [],
       primaryCategory: null,
+      isPublished: false,
       ...newProductDefaults,
     });
   }
@@ -266,10 +333,14 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
   async function saveProduct(product: AdminProduct) {
     try {
       await storeDatabase.saveProduct(product);
-      await refresh();
+      await Promise.all([loadAdminProducts(), refresh()]);
       setEditing(null);
       setError("");
-      setMessage("Зміни збережені й уже відображаються у вітрині магазину.");
+      setMessage(
+        product.isPublished
+          ? "Зміни збережені. Товар опубліковано у вітрині."
+          : "Зміни збережені. Товар вимкнено у вітрині.",
+      );
     } catch (saveError) {
       setError(
         saveError instanceof Error
@@ -354,7 +425,7 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
     }
     try {
       await storeDatabase.deleteProduct(product.id);
-      await refresh();
+      await Promise.all([loadAdminProducts(), refresh()]);
       setError("");
       setMessage("Товар видалено.");
     } catch (deleteError) {
@@ -369,7 +440,7 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
   async function saveCategory(category: Category, originalName?: string) {
     try {
       await storeDatabase.saveCategory(category, originalName);
-      await refresh();
+      await Promise.all([loadAdminProducts(), refresh()]);
       setError("");
       setMessage("Категорію збережено.");
     } catch (saveError) {
@@ -387,7 +458,7 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
     }
     try {
       await storeDatabase.deleteCategory(name);
-      await refresh();
+      await Promise.all([loadAdminProducts(), refresh()]);
       setError("");
       setMessage("Категорію видалено.");
     } catch (deleteError) {
@@ -609,17 +680,4 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
       </div>
     </div>
   );
-}
-
-function toAdminProduct(game: Game): AdminProduct {
-  return {
-    id: game.id,
-    name: game.name,
-    categories: game.categories,
-    primaryCategory: game.primaryCategory,
-    price: game.price,
-    color: game.color,
-    ink: game.ink,
-    badge: game.badge,
-  };
 }

@@ -17,6 +17,7 @@ export type AdminProduct = {
   color: string;
   ink: string;
   badge?: string;
+  isPublished: boolean;
 };
 
 export type OrderStatus = "Нове" | "В обробці" | "Відправлено" | "Виконано";

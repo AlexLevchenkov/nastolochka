@@ -100,6 +100,7 @@ async function main() {
       duration,
       age,
       badge,
+      isPublished: true,
     })),
     skipDuplicates: true,
   });

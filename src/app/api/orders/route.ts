@@ -97,7 +97,10 @@ export async function POST(request: Request) {
     }
 
     const productRecords = await prisma.product.findMany({
-      where: { id: { in: normalizedItems.map((item) => item.productId) } },
+      where: {
+        id: { in: normalizedItems.map((item) => item.productId) },
+        isPublished: true,
+      },
     });
     if (productRecords.length !== new Set(normalizedItems.map((item) => item.productId)).size) {
       return NextResponse.json(

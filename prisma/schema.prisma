@@ -18,21 +18,22 @@ model Category {
 }
 
 model Product {
-  id         Int               @id
-  name       String
-  subtitle   String
-  categories ProductCategory[]
-  price      Int
-  oldPrice   Int?
-  color      String
-  ink        String
-  art        String
-  players    String
-  duration   String
-  age        String
-  badge      String?
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
+  id          Int               @id
+  name        String
+  subtitle    String
+  categories  ProductCategory[]
+  price       Int
+  oldPrice    Int?
+  color       String
+  ink         String
+  art         String
+  players     String
+  duration    String
+  age         String
+  badge       String?
+  isPublished Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
 }
 
 model ProductCategory {

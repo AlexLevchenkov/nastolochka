@@ -64,11 +64,29 @@ describe("storeDatabase", () => {
       price: 990,
       color: "#d7ded1",
       ink: "#284f45",
+      isPublished: false,
     });
     expect(product.id).toBe(15);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/store/products",
       expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("loads all admin products without caching", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ products: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(storeDatabase.getAdminProducts()).resolves.toEqual([]);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/admin/products",
+      { cache: "no-store" },
     );
   });
 

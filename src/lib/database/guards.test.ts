@@ -31,6 +31,7 @@ const validProduct = {
   duration: "30",
   age: "8+",
   badge: "Новинка",
+  isPublished: true,
 };
 
 describe("database request guards", () => {
@@ -82,9 +83,23 @@ describe("database request guards", () => {
           price: 990,
           color: "#d7ded1",
           ink: "#284f45",
+          isPublished: false,
         },
       }),
     ).toBe(true);
+    expect(
+      isSaveProductRequest({
+        product: {
+          id: 15,
+          name: "Тестова гра",
+          categories: [],
+          primaryCategory: null,
+          price: 990,
+          color: "#d7ded1",
+          ink: "#284f45",
+        },
+      }),
+    ).toBe(false);
     expect(isSaveProductRequest({ product: { id: "15" } })).toBe(false);
   });
 
