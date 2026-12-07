@@ -10,6 +10,10 @@ const deleteManyMock = vi.hoisted(() => vi.fn());
 vi.mock("@lib/auth/admin-auth", () => ({
   requireAdmin: requireAdminMock,
   requireOwner: requireOwnerMock,
+  getAdminSession: async () => {
+    const user = await requireAdminMock();
+    return user ? { id: "session-id", user } : null;
+  },
 }));
 
 vi.mock("@prisma-lib/client", () => ({

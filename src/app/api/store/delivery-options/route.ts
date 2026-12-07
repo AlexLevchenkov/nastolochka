@@ -2,15 +2,9 @@ import { NextResponse } from "next/server";
 
 import { isSaveDeliveryOptionRequest } from "@database/guards";
 import { storeRepository } from "@database/store-repository";
-import { requireAdmin } from "@lib/auth/admin-auth";
+import { withAdmin } from "@lib/auth/admin-route-guards";
 
-export async function PUT(request: Request) {
-  if (!(await requireAdmin(request))) {
-    return NextResponse.json(
-      { error: "Потрібна автентифікація." },
-      { status: 401 },
-    );
-  }
+export const PUT = withAdmin(async (request) => {
 
   let payload: unknown;
   try {
@@ -40,4 +34,4 @@ export async function PUT(request: Request) {
       { status: 500 },
     );
   }
-}
+});

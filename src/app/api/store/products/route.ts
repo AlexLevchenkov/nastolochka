@@ -6,15 +6,9 @@ import {
 } from "@database/guards";
 import { StoreInvalidInputError } from "@database/store-errors";
 import { storeRepository } from "@database/store-repository";
-import { requireAdmin } from "@lib/auth/admin-auth";
+import { withAdmin } from "@lib/auth/admin-route-guards";
 
-export async function PUT(request: Request) {
-  if (!(await requireAdmin(request))) {
-    return NextResponse.json(
-      { error: "Потрібна автентифікація." },
-      { status: 401 },
-    );
-  }
+export const PUT = withAdmin(async (request) => {
   try {
     const payload: unknown = await request.json();
     if (!isSaveProductsRequest(payload)) {
@@ -37,15 +31,9 @@ export async function PUT(request: Request) {
       { status: error instanceof StoreInvalidInputError ? 400 : 500 },
     );
   }
-}
+});
 
-export async function POST(request: Request) {
-  if (!(await requireAdmin(request))) {
-    return NextResponse.json(
-      { error: "Потрібна автентифікація." },
-      { status: 401 },
-    );
-  }
+export const POST = withAdmin(async (request) => {
   try {
     const payload: unknown = await request.json();
     if (!isSaveProductRequest(payload)) {
@@ -68,4 +56,4 @@ export async function POST(request: Request) {
       { status: error instanceof StoreInvalidInputError ? 400 : 500 },
     );
   }
-}
+});

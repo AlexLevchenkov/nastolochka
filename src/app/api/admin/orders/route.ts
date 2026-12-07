@@ -1,16 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@prisma-lib/client";
-import { requireAdmin } from "@lib/auth/admin-auth";
+import { withAdmin } from "@lib/auth/admin-route-guards";
 
-export async function GET(request: Request) {
-  const admin = await requireAdmin(request);
-  if (!admin) {
-    return NextResponse.json(
-      { error: "Потрібна автентифікація." },
-      { status: 401 },
-    );
-  }
-
+export const GET = withAdmin(async () => {
   const orders = await prisma.customerOrder.findMany({
     include: { items: true },
     orderBy: { createdAt: "desc" },
@@ -43,4 +35,4 @@ export async function GET(request: Request) {
       updatedAt: order.updatedAt,
     })),
   });
-}
+});

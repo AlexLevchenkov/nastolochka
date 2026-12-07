@@ -1,17 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@prisma-lib/client";
-import { getAdminSession, requireOwner } from "@lib/auth/admin-auth";
+import { withOwner } from "@lib/auth/admin-route-guards";
 
-export async function GET(request: Request) {
-  const owner = await requireOwner(request);
-  if (!owner) {
-    return NextResponse.json(
-      { error: "Недостатньо прав для перегляду сесій." },
-      { status: 403 },
-    );
-  }
-
-  const currentSession = await getAdminSession(request);
+export const GET = withOwner(async (_request, { session: currentSession }) => {
   const sessions = await prisma.adminSession.findMany({
     where: { expiresAt: { gt: new Date() } },
     orderBy: { createdAt: "desc" },
@@ -34,7 +25,7 @@ export async function GET(request: Request) {
       active: session.user.active,
       expiresAt: session.expiresAt,
       createdAt: session.createdAt,
-      current: session.id === currentSession?.id,
+      current: session.id === currentSession.id,
     })),
   });
-}
+}, "Недостатньо прав для перегляду сесій.");

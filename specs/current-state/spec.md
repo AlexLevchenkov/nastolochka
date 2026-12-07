@@ -101,6 +101,9 @@ The authenticated admin UI supports:
 - Store settings edit.
 - Login and logout.
 - Server-side session validation for `/admin` and admin mutation APIs.
+- Protected API route checks are centralized in `withAdmin` and `withOwner`;
+  `/admin` retains its independent server-side check, while public and
+  login/logout routes remain unwrapped.
 - Owner-only administrator account management.
 - Administrator account creation and deactivation.
 - Role changes between `owner` and `admin`.

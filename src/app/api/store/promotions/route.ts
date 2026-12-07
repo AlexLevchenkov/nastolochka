@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { isSavePromotionRequest } from "@database/guards";
 import { storeRepository } from "@database/store-repository";
 import { StoreEntityNotFoundError } from "@database/store-errors";
-import { requireAdmin } from "@lib/auth/admin-auth";
+import { withAdmin } from "@lib/auth/admin-route-guards";
 
 function isUniqueConstraintError(error: unknown): boolean {
   return (
@@ -14,14 +14,7 @@ function isUniqueConstraintError(error: unknown): boolean {
   );
 }
 
-export async function PUT(request: Request) {
-  if (!(await requireAdmin(request))) {
-    return NextResponse.json(
-      { error: "Потрібна автентифікація." },
-      { status: 401 },
-    );
-  }
-
+export const PUT = withAdmin(async (request) => {
   let payload: unknown;
   try {
     payload = await request.json();
@@ -62,4 +55,4 @@ export async function PUT(request: Request) {
       { status: 500 },
     );
   }
-}
+});

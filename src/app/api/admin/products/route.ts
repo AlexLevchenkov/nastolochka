@@ -1,15 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@lib/auth/admin-auth";
+import { withAdmin } from "@lib/auth/admin-route-guards";
 import { storeRepository } from "@database/store-repository";
 
-export async function GET(request: Request) {
-  if (!(await requireAdmin(request))) {
-    return NextResponse.json(
-      { error: "Потрібна автентифікація." },
-      { status: 401 },
-    );
-  }
-
+export const GET = withAdmin(async () => {
   try {
     const products = await storeRepository.getAdminProducts();
     return NextResponse.json({ products });
@@ -24,4 +17,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+});

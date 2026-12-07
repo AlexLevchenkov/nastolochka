@@ -3,16 +3,11 @@ import { prisma } from "@prisma-lib/client";
 import { hashPassword } from "@lib/auth/password";
 import { isValidAdminPassword } from "@lib/auth/password-policy";
 import { isAdminRole } from "@lib/auth/admin-role";
-import { requireOwner } from "@lib/auth/admin-auth";
+import { withOwner } from "@lib/auth/admin-route-guards";
 
-export async function GET(request: Request) {
-  const owner = await requireOwner(request);
-  if (!owner) {
-    return NextResponse.json(
-      { error: "Недостатньо прав для керування акаунтами." },
-      { status: 403 },
-    );
-  }
+const accountAccessError = "Недостатньо прав для керування акаунтами.";
+
+export const GET = withOwner(async () => {
   const users = await prisma.adminUser.findMany({
     orderBy: { createdAt: "asc" },
     select: {
@@ -25,17 +20,9 @@ export async function GET(request: Request) {
     },
   });
   return NextResponse.json({ users });
-}
+}, accountAccessError);
 
-export async function POST(request: Request) {
-  const owner = await requireOwner(request);
-  if (!owner) {
-    return NextResponse.json(
-      { error: "Недостатньо прав для керування акаунтами." },
-      { status: 403 },
-    );
-  }
-
+export const POST = withOwner(async (request) => {
   let payload: unknown;
   try {
     payload = await request.json();
@@ -93,4 +80,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, accountAccessError);

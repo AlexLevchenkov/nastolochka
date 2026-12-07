@@ -2,17 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@prisma-lib/client";
 import { hashPassword } from "@lib/auth/password";
 import { isValidAdminPassword } from "@lib/auth/password-policy";
-import { requireAdmin, requireOwner } from "@lib/auth/admin-auth";
+import { withAdmin } from "@lib/auth/admin-route-guards";
 
-export async function PATCH(request: Request) {
-  const currentUser = await requireAdmin(request);
-  if (!currentUser) {
-    return NextResponse.json(
-      { error: "Потрібна автентифікація." },
-      { status: 401 },
-    );
-  }
-
+export const PATCH = withAdmin(async (request, { user: currentUser }) => {
   let payload: unknown;
   try {
     payload = await request.json();
@@ -38,8 +30,7 @@ export async function PATCH(request: Request) {
     );
   }
   if (userId !== currentUser.id) {
-    const owner = await requireOwner(request);
-    if (!owner) {
+    if (currentUser.role !== "owner") {
       return NextResponse.json(
         { error: "Недостатньо прав для зміни чужого пароля." },
         { status: 403 },
@@ -65,4 +56,4 @@ export async function PATCH(request: Request) {
     revokedSessions: true,
     changedOwnPassword: userId === currentUser.id,
   });
-}
+});

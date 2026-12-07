@@ -5,6 +5,10 @@ const findManyMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@lib/auth/admin-auth", () => ({
   requireAdmin: requireAdminMock,
+  getAdminSession: async () => {
+    const user = await requireAdminMock();
+    return user ? { id: "session-id", user } : null;
+  },
 }));
 
 vi.mock("@prisma-lib/client", () => ({

@@ -7,6 +7,10 @@ const createMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@lib/auth/admin-auth", () => ({
   requireOwner: requireOwnerMock,
+  getAdminSession: async () => {
+    const user = await requireOwnerMock();
+    return user ? { id: "session-id", user } : null;
+  },
 }));
 
 vi.mock("@prisma-lib/client", () => ({

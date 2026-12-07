@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireOwnerMock = vi.hoisted(() => vi.fn());
 const getAdminSessionMock = vi.hoisted(() => vi.fn());
 const findManyMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@lib/auth/admin-auth", () => ({
-  requireOwner: requireOwnerMock,
   getAdminSession: getAdminSessionMock,
 }));
 
@@ -19,13 +17,12 @@ import { GET } from "./route";
 
 describe("GET /api/admin/sessions", () => {
   beforeEach(() => {
-    requireOwnerMock.mockReset();
     getAdminSessionMock.mockReset();
     findManyMock.mockReset();
   });
 
-  it("rejects non-owner requests", async () => {
-    requireOwnerMock.mockResolvedValue(null);
+  it("rejects unauthenticated requests", async () => {
+    getAdminSessionMock.mockResolvedValue(null);
     const response = await GET(
       new Request("http://localhost/api/admin/sessions"),
     );
@@ -33,8 +30,10 @@ describe("GET /api/admin/sessions", () => {
   });
 
   it("returns active sessions for an owner", async () => {
-    requireOwnerMock.mockResolvedValue({ id: 1, role: "owner" });
-    getAdminSessionMock.mockResolvedValue({ id: "current-session" });
+    getAdminSessionMock.mockResolvedValue({
+      id: "current-session",
+      user: { id: 1, username: "owner", role: "owner", active: true },
+    });
     findManyMock.mockResolvedValue([
       {
         id: "current-session",
