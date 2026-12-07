@@ -24,6 +24,7 @@ export async function GET(request: Request) {
       email: order.email,
       city: order.city,
       deliveryMethod: order.deliveryMethod,
+      deliveryLabel: order.deliveryLabel,
       branch: order.branch,
       comment: order.comment,
       subtotal: order.subtotal,

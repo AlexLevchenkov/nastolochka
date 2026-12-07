@@ -40,6 +40,7 @@ describe("GET /api/admin/orders", () => {
         email: "olena@example.com",
         city: "Київ",
         deliveryMethod: "pickup",
+        deliveryLabel: "Самовивіз",
         branch: null,
         comment: null,
         subtotal: 1890,
@@ -57,5 +58,15 @@ describe("GET /api/admin/orders", () => {
       new Request("http://localhost/api/admin/orders"),
     );
     expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      orders: [
+        {
+          number: "NS-ABC123",
+          customerName: "Олена",
+          deliveryLabel: "Самовивіз",
+          total: 1890,
+        },
+      ],
+    });
   });
 });

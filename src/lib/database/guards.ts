@@ -1,10 +1,16 @@
 import type { AdminProduct } from "@admin/types";
 import type { Category, Game } from "@catalog/types";
-import type { StoreSettings } from "@demo/mock-db";
 import type {
+  DeliveryOption,
+  Promotion,
+  StoreSettings,
+} from "@store/types";
+import type {
+  SaveDeliveryOptionRequest,
   SaveCategoryRequest,
   SaveProductRequest,
   SaveProductsRequest,
+  SavePromotionRequest,
   SaveSettingsRequest,
 } from "./types";
 
@@ -18,6 +24,10 @@ function isString(value: unknown): value is string {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return isFiniteNumber(value) && Number.isInteger(value) && value >= 0;
 }
 
 function isAdminProduct(value: unknown): value is AdminProduct {
@@ -77,6 +87,31 @@ function isStoreSettings(value: unknown): value is StoreSettings {
   );
 }
 
+function isDeliveryOption(value: unknown): value is DeliveryOption {
+  return (
+    isObject(value) &&
+    (value.id === "post" || value.id === "pickup") &&
+    isString(value.label) &&
+    value.label.trim().length > 0 &&
+    isString(value.note) &&
+    isNonNegativeInteger(value.price) &&
+    (value.freeFrom === undefined || isNonNegativeInteger(value.freeFrom)) &&
+    typeof value.enabled === "boolean"
+  );
+}
+
+function isPromotion(value: unknown): value is Promotion {
+  return (
+    isObject(value) &&
+    isString(value.code) &&
+    /^[a-z0-9_-]{2,32}$/i.test(value.code.trim()) &&
+    isNonNegativeInteger(value.discountPercent) &&
+    value.discountPercent > 0 &&
+    value.discountPercent <= 100 &&
+    typeof value.enabled === "boolean"
+  );
+}
+
 export function isSaveProductsRequest(
   value: unknown,
 ): value is SaveProductsRequest {
@@ -107,4 +142,22 @@ export function isSaveSettingsRequest(
   value: unknown,
 ): value is SaveSettingsRequest {
   return isObject(value) && isStoreSettings(value.settings);
+}
+
+export function isSaveDeliveryOptionRequest(
+  value: unknown,
+): value is SaveDeliveryOptionRequest {
+  return isObject(value) && isDeliveryOption(value.deliveryOption);
+}
+
+export function isSavePromotionRequest(
+  value: unknown,
+): value is SavePromotionRequest {
+  return (
+    isObject(value) &&
+    isPromotion(value.promotion) &&
+    (value.originalCode === undefined ||
+      (isString(value.originalCode) &&
+        /^[A-Z0-9_-]{2,32}$/.test(value.originalCode)))
+  );
 }

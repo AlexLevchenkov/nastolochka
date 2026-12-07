@@ -14,6 +14,17 @@ const prismaMock = vi.hoisted(() => ({
   customerOrder: {
     findMany: vi.fn(),
   },
+  deliveryOption: {
+    findMany: vi.fn(),
+    upsert: vi.fn(),
+  },
+  promotion: {
+    findMany: vi.fn(),
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
   storeSettings: {
     findUnique: vi.fn(),
   },
@@ -57,7 +68,6 @@ describe("PrismaStoreRepository", () => {
         color: "#d7ded1",
       },
     ]);
-    prismaMock.customerOrder.findMany.mockResolvedValue([]);
     prismaMock.storeSettings.findUnique.mockResolvedValue({
       storeName: "Nastolochka",
       slogan: "Місце гри",
@@ -65,11 +75,149 @@ describe("PrismaStoreRepository", () => {
       coverImprint: "woodland",
       sampleProductDescription: "Опис магазину",
     });
+    prismaMock.deliveryOption.findMany.mockResolvedValue([
+      {
+        id: "post",
+        label: "Нова пошта",
+        note: "90 ₴",
+        price: 90,
+        freeFrom: 3000,
+        enabled: true,
+      },
+    ]);
+    prismaMock.promotion.findMany.mockResolvedValue([
+      { code: "NASTO10", discountPercent: 10, enabled: true },
+    ]);
 
     const snapshot = await new PrismaStoreRepository().getSnapshot();
 
     expect(snapshot.products[0]?.category).toBe("Сімейні");
+    expect(snapshot.categories.map((category) => category.name)).toEqual([
+      "Сімейні",
+    ]);
     expect(snapshot.settings.storeName).toBe("Nastolochka");
+    expect(snapshot.deliveryOptions[0]?.price).toBe(90);
+    expect(snapshot.promotions[0]?.code).toBe("NASTO10");
+    expect(snapshot).not.toHaveProperty("orders");
+    expect(prismaMock.customerOrder.findMany).not.toHaveBeenCalled();
+  });
+
+  it("loads disabled checkout configuration for admin management", async () => {
+    prismaMock.deliveryOption.findMany.mockResolvedValue([
+      {
+        id: "pickup",
+        label: "Самовивіз",
+        note: "Безкоштовно",
+        price: 0,
+        freeFrom: null,
+        enabled: false,
+      },
+    ]);
+    prismaMock.promotion.findMany.mockResolvedValue([
+      { code: "OLD10", discountPercent: 10, enabled: false },
+    ]);
+
+    const configuration =
+      await new PrismaStoreRepository().getCheckoutConfiguration();
+
+    expect(configuration.deliveryOptions[0]?.enabled).toBe(false);
+    expect(configuration.promotions[0]?.code).toBe("OLD10");
+  });
+
+  it("persists a delivery option", async () => {
+    const option = {
+      id: "post" as const,
+      label: "Пошта",
+      note: "Тариф",
+      price: 120,
+      freeFrom: 4000,
+      enabled: true,
+    };
+    prismaMock.deliveryOption.upsert.mockResolvedValue(option);
+
+    await new PrismaStoreRepository().saveDeliveryOption(option);
+
+    expect(prismaMock.deliveryOption.upsert).toHaveBeenCalledWith({
+      where: { id: "post" },
+      update: {
+        label: "Пошта",
+        note: "Тариф",
+        price: 120,
+        freeFrom: 4000,
+        enabled: true,
+      },
+      create: {
+        id: "post",
+        label: "Пошта",
+        note: "Тариф",
+        price: 120,
+        freeFrom: 4000,
+        enabled: true,
+      },
+    });
+  });
+
+  it("creates a promotion with a normalized code", async () => {
+    prismaMock.promotion.create.mockResolvedValue({
+      code: "NEW10",
+      discountPercent: 10,
+      enabled: true,
+    });
+
+    await new PrismaStoreRepository().savePromotion({
+      code: "new10",
+      discountPercent: 10,
+      enabled: true,
+    });
+
+    expect(prismaMock.promotion.create).toHaveBeenCalledWith({
+      data: {
+        code: "NEW10",
+        discountPercent: 10,
+        enabled: true,
+      },
+    });
+  });
+
+  it("updates a promotion while preserving its original key", async () => {
+    prismaMock.promotion.findUnique.mockResolvedValue({
+      code: "OLD10",
+      discountPercent: 10,
+      enabled: true,
+    });
+    prismaMock.promotion.update.mockResolvedValue({
+      code: "NEW10",
+      discountPercent: 15,
+      enabled: false,
+    });
+
+    await new PrismaStoreRepository().savePromotion(
+      { code: "NEW10", discountPercent: 15, enabled: false },
+      "OLD10",
+    );
+
+    expect(prismaMock.promotion.update).toHaveBeenCalledWith({
+      where: { code: "OLD10" },
+      data: {
+        code: "NEW10",
+        discountPercent: 15,
+        enabled: false,
+      },
+    });
+  });
+
+  it("deletes an existing promotion", async () => {
+    prismaMock.promotion.findUnique.mockResolvedValue({
+      code: "OLD10",
+      discountPercent: 10,
+      enabled: false,
+    });
+
+    await new PrismaStoreRepository().deletePromotion("OLD10");
+
+    expect(prismaMock.promotion.delete).toHaveBeenCalledWith({
+      where: { code: "OLD10" },
+    });
   });
 
   it("rejects deleting a category with linked products", async () => {

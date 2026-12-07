@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@prisma-lib/client";
-import { mockDb } from "@demo/mock-db";
 import {
   calculateOrderDiscount,
   calculateOrderShipping,
@@ -107,20 +106,33 @@ export async function POST(request: Request) {
       );
     }
 
-    const subtotal = calculateOrderSubtotal(normalizedItems, productRecords);
+    const delivery = await prisma.deliveryOption.findUnique({
+      where: { id: deliveryMethod },
+    });
+    if (!delivery || !delivery.enabled) {
+      return NextResponse.json(
+        { error: "Обраний спосіб доставки більше недоступний." },
+        { status: 400 },
+      );
+    }
+
     const promotion =
       typeof promotionCode === "string"
-        ? mockDb.promotions.findByCode(promotionCode)
-        : undefined;
-    const discountPercent = promotion?.discountPercent ?? 0;
+        ? await prisma.promotion.findUnique({
+            where: { code: promotionCode.trim().toUpperCase() },
+          })
+        : null;
+    const subtotal = calculateOrderSubtotal(normalizedItems, productRecords);
+    const discountPercent =
+      promotion?.enabled === true ? promotion.discountPercent : 0;
     const discount = calculateOrderDiscount(subtotal, discountPercent);
-    const delivery = mockDb.delivery.findById(deliveryMethod);
     const shipping = calculateOrderShipping(
       subtotal,
       discount,
-      deliveryMethod,
-      delivery.price,
-      delivery.freeFrom ?? 0,
+      {
+        price: delivery.price,
+        freeFrom: delivery.freeFrom ?? undefined,
+      },
     );
     const total = subtotal - discount + shipping;
 
@@ -133,6 +145,7 @@ export async function POST(request: Request) {
         email: email.trim(),
         city: city.trim(),
         deliveryMethod,
+        deliveryLabel: delivery.label,
         branch: deliveryMethod === "post" ? String(branch).trim() : null,
         comment:
           typeof comment === "string" && comment.trim().length > 0

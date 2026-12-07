@@ -5,8 +5,8 @@ import { AdminPage } from "@admin";
 import { getAdminSession } from "@lib/auth/admin-auth";
 
 export const metadata: Metadata = {
-  title: "Адмінпанель · демо",
-  description: "Демонстраційна панель керування магазином Настолочка.",
+  title: "Адмінпанель · Настолочка",
+  description: "Панель керування магазином Настолочка.",
 };
 
 // Session validation requires request-time rendering, so this route cannot be statically prerendered.
@@ -26,5 +26,12 @@ export default async function AdminRoute() {
   if (!session) {
     redirect("/admin/login");
   }
-  return <AdminPage />;
+  return (
+    <AdminPage
+      adminUser={{
+        username: session.user.username,
+        role: session.user.role === "owner" ? "owner" : "admin",
+      }}
+    />
+  );
 }

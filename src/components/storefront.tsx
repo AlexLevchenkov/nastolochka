@@ -7,12 +7,11 @@ import { CatalogView, ProductDetail, StoreHero } from "@catalog";
 import { includesTwoPlayers } from "@catalog";
 import type { CartItems, Game } from "@catalog";
 import type { StoreView } from "@/features/store/types";
-import { storeCatalog } from "@demo/store-data";
+import { catalogSettings } from "@store/static-data";
 import { useStoreDatabase } from "@store/use-store-database";
 
 const cartChangeEvent = "nastolochka-cart-change";
 let memoryCartSnapshot = "";
-const catalogSettings = storeCatalog.settings;
 
 function subscribeToCart(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -64,7 +63,10 @@ function readCart(value: string | null, games: Game[]): CartItems {
 export function Storefront() {
   const {
     products: games,
+    categories,
     settings,
+    deliveryOptions,
+    promotions,
     status,
     error,
     refresh,
@@ -72,7 +74,9 @@ export function Storefront() {
   const [view, setView] = useState<StoreView>("shop");
   const [category, setCategory] = useState(catalogSettings.allCategoryName);
   const [query, setQuery] = useState("");
-  const [maxPrice, setMaxPrice] = useState(catalogSettings.defaultMaximumPrice);
+  const [maxPrice, setMaxPrice] = useState<number>(
+    catalogSettings.defaultMaximumPrice,
+  );
   const [players, setPlayers] = useState(false);
   const [sale, setSale] = useState(false);
   const [sort, setSort] = useState("popular");
@@ -231,7 +235,10 @@ export function Storefront() {
         {view === "shop" &&
           !query &&
           !sale &&
-          category === catalogSettings.allCategoryName && <StoreHero games={games} />}
+          category === catalogSettings.allCategoryName &&
+          games.length >= 2 && (
+            <StoreHero games={games} coverImprint={settings.coverImprint} />
+          )}
 
         {(view === "shop" ||
           view === "categories" ||
@@ -239,6 +246,8 @@ export function Storefront() {
           <CatalogView
             games={filteredGames}
             allGames={games}
+            categories={categories}
+            coverImprint={settings.coverImprint}
             view={view}
             category={category}
             sale={sale}
@@ -270,6 +279,11 @@ export function Storefront() {
         {view === "product" && selected && (
           <ProductDetail
             game={selected}
+            coverImprint={settings.coverImprint}
+            sampleProductDescription={settings.sampleProductDescription}
+            deliveryLabel={
+              deliveryOptions.find((option) => option.id === "post")?.label ?? ""
+            }
             onBack={() => setView("shop")}
             onAdd={() => updateCart(selected.id, 1)}
           />
@@ -278,6 +292,9 @@ export function Storefront() {
         {view === "cart" && (
           <CartView
             games={games}
+            coverImprint={settings.coverImprint}
+            deliveryOptions={deliveryOptions}
+            promotions={promotions}
             cart={cart}
             update={updateCart}
             clear={() => saveCart({})}

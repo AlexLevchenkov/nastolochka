@@ -4,18 +4,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { storeDatabase } from "@database/client";
 import type { StoreDatabaseSnapshot, StoreSnapshot } from "@database/types";
 import type { StoreLoadStatus } from "@database/store-load-state";
-import { mockDb } from "@demo/mock-db";
+import type { StoreSettings } from "@store/types";
 import { getStoreLoadErrorMessage } from "@database/errors";
 
-const fallbackSnapshot: StoreSnapshot = {
-  products: mockDb.products.findAll(),
-  categories: mockDb.categories.findAll(),
-  orders: mockDb.orders.findAll(),
-  settings: mockDb.settings.get(),
+const emptySnapshot: StoreSnapshot = {
+  products: [],
+  categories: [],
+  settings: {
+    storeName: "",
+    slogan: "",
+    contactEmail: "",
+    coverImprint: "",
+    sampleProductDescription: "",
+  } satisfies StoreSettings,
+  deliveryOptions: [],
+  promotions: [],
 };
 
 export function useStoreDatabase(): StoreDatabaseSnapshot {
-  const [snapshot, setSnapshot] = useState<StoreSnapshot>(fallbackSnapshot);
+  const [snapshot, setSnapshot] = useState<StoreSnapshot>(emptySnapshot);
   const [status, setStatus] = useState<StoreLoadStatus>("loading");
   const [error, setError] = useState<string | null>(null);
   const activeRef = useRef(true);

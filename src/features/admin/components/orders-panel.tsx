@@ -97,7 +97,9 @@ export function OrdersPanel({
                   <p className="mt-1 text-xs text-[#69755e]">{order.city}</p>
                 </td>
                 <td className="px-5 py-4">
-                  {order.game.name} × {order.quantity}
+                  {order.items
+                    .map((item) => `${item.name} × ${item.quantity}`)
+                    .join(", ")}
                 </td>
                 <td className="whitespace-nowrap px-5 py-4 font-medium">
                   {formatAdminMoney(order.total)}
@@ -153,13 +155,13 @@ export function OrderDetails({
       {order.phone && <p className="mt-2 text-sm">{order.phone} · {order.email}</p>}
       {order.deliveryMethod && (
         <p className="mt-2 text-sm">
-          Доставка: {order.deliveryMethod === "post" ? "Нова пошта" : "Самовивіз"}
+          Доставка: {order.deliveryLabel}
           {order.branch ? ` · ${order.branch}` : ""}
         </p>
       )}
       <div className="mt-4 space-y-2">
-        {(order.items ?? [{ productId: order.product, name: order.game.name, price: order.game.price, quantity: order.quantity }]).map((item) => (
-          <p key={item.productId} className="text-sm">
+        {order.items.map((item) => (
+          <p key={item.id} className="text-sm">
             {item.name} × {item.quantity} · {formatAdminMoney(item.price * item.quantity)}
           </p>
         ))}

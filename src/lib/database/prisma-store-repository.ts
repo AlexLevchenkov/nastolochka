@@ -1,9 +1,17 @@
 import "server-only";
 
-import type { AdminProduct, DemoOrder } from "@admin/types";
+import type { AdminProduct } from "@admin/types";
 import type { Category, Game } from "@catalog/types";
-import type { StoreSettings } from "@demo/mock-db";
+import type {
+  CheckoutConfiguration,
+  DeliveryMethod,
+  DeliveryOption,
+  Promotion,
+  StoreSettings,
+} from "@store/types";
+import { newProductDefaults } from "@store/static-data";
 import { prisma } from "@prisma-lib/client";
+import { StoreEntityNotFoundError } from "./store-errors";
 import type { StoreRepository, StoreSnapshot } from "./types";
 
 const categoryIcons = ["grid", "home", "crown", "users", "heart", "sun"] as const;
@@ -16,19 +24,60 @@ function isGameArt(value: string): value is Game["art"] {
   return ["bird", "desert", "moon", "forest"].includes(value);
 }
 
+function isDeliveryMethod(value: string): value is DeliveryMethod {
+  return value === "post" || value === "pickup";
+}
+
+function mapDeliveryOption(option: {
+  id: string;
+  label: string;
+  note: string;
+  price: number;
+  freeFrom: number | null;
+  enabled: boolean;
+}): DeliveryOption {
+  if (!isDeliveryMethod(option.id)) {
+    throw new Error(`Unknown delivery method "${option.id}".`);
+  }
+  return {
+    id: option.id,
+    label: option.label,
+    note: option.note,
+    price: option.price,
+    freeFrom: option.freeFrom ?? undefined,
+    enabled: option.enabled,
+  };
+}
+
+function mapPromotion(promotion: {
+  code: string;
+  discountPercent: number;
+  enabled: boolean;
+}): Promotion {
+  return {
+    code: promotion.code,
+    discountPercent: promotion.discountPercent,
+    enabled: promotion.enabled,
+  };
+}
+
 export class PrismaStoreRepository implements StoreRepository {
   async getSnapshot(): Promise<StoreSnapshot> {
-    const [products, categories, orders, settings] = await Promise.all([
+    const [products, categories, settings, deliveryOptions, promotions] = await Promise.all([
       prisma.product.findMany({
         include: { category: true },
         orderBy: { id: "asc" },
       }),
       prisma.category.findMany({ orderBy: { id: "asc" } }),
-      prisma.customerOrder.findMany({
-        include: { items: true },
-        orderBy: { createdAt: "desc" },
-      }),
       prisma.storeSettings.findUnique({ where: { id: 1 } }),
+      prisma.deliveryOption.findMany({
+        where: { enabled: true },
+        orderBy: { id: "asc" },
+      }),
+      prisma.promotion.findMany({
+        where: { enabled: true },
+        orderBy: { code: "asc" },
+      }),
     ]);
 
     if (!settings) {
@@ -57,16 +106,6 @@ export class PrismaStoreRepository implements StoreRepository {
         detail: category.detail,
         color: category.color,
       })),
-      orders: orders.map((order): DemoOrder => ({
-        id: order.number,
-        customer: order.customerName,
-        city: order.city,
-        product: order.items[0]?.productId ?? 0,
-        quantity:
-          order.items.reduce((sum, item) => sum + item.quantity, 0),
-        status: order.status as DemoOrder["status"],
-        day: 0,
-      })),
       settings: {
         storeName: settings.storeName,
         slogan: settings.slogan,
@@ -74,6 +113,19 @@ export class PrismaStoreRepository implements StoreRepository {
         coverImprint: settings.coverImprint,
         sampleProductDescription: settings.sampleProductDescription,
       },
+      deliveryOptions: deliveryOptions.map(mapDeliveryOption),
+      promotions: promotions.map(mapPromotion),
+    };
+  }
+
+  async getCheckoutConfiguration(): Promise<CheckoutConfiguration> {
+    const [deliveryOptions, promotions] = await Promise.all([
+      prisma.deliveryOption.findMany({ orderBy: { id: "asc" } }),
+      prisma.promotion.findMany({ orderBy: { code: "asc" } }),
+    ]);
+    return {
+      deliveryOptions: deliveryOptions.map(mapDeliveryOption),
+      promotions: promotions.map(mapPromotion),
     };
   }
 
@@ -99,6 +151,65 @@ export class PrismaStoreRepository implements StoreRepository {
     };
   }
 
+  async saveDeliveryOption(option: DeliveryOption): Promise<DeliveryOption> {
+    const saved = await prisma.deliveryOption.upsert({
+      where: { id: option.id },
+      update: {
+        label: option.label,
+        note: option.note,
+        price: option.price,
+        freeFrom: option.freeFrom ?? null,
+        enabled: option.enabled,
+      },
+      create: {
+        id: option.id,
+        label: option.label,
+        note: option.note,
+        price: option.price,
+        freeFrom: option.freeFrom ?? null,
+        enabled: option.enabled,
+      },
+    });
+    return mapDeliveryOption(saved);
+  }
+
+  async savePromotion(
+    promotion: Promotion,
+    originalCode?: string,
+  ): Promise<Promotion> {
+    const code = promotion.code.trim().toUpperCase();
+    const data = {
+      code,
+      discountPercent: promotion.discountPercent,
+      enabled: promotion.enabled,
+    };
+    if (originalCode) {
+      const existing = await prisma.promotion.findUnique({
+        where: { code: originalCode },
+      });
+      if (!existing) {
+        throw new StoreEntityNotFoundError(
+          `Промокод "${originalCode}" не знайдено.`,
+        );
+      }
+    }
+    const saved = originalCode
+      ? await prisma.promotion.update({
+          where: { code: originalCode },
+          data,
+        })
+      : await prisma.promotion.create({ data });
+    return mapPromotion(saved);
+  }
+
+  async deletePromotion(code: string): Promise<void> {
+    const existing = await prisma.promotion.findUnique({ where: { code } });
+    if (!existing) {
+      throw new StoreEntityNotFoundError(`Промокод "${code}" не знайдено.`);
+    }
+    await prisma.promotion.delete({ where: { code } });
+  }
+
   async saveProduct(product: AdminProduct): Promise<Game> {
     const category = await prisma.category.findUnique({
       where: { name: product.category },
@@ -118,17 +229,13 @@ export class PrismaStoreRepository implements StoreRepository {
         badge: product.badge,
       },
       create: {
+        ...newProductDefaults,
         id: product.id,
         name: product.name,
-        subtitle: "Додайте опис цієї гри.",
         categoryId: category.id,
         price: product.price,
         color: product.color,
         ink: product.ink,
-        art: "forest",
-        players: "2–4",
-        duration: "30",
-        age: "8+",
         badge: product.badge,
       },
     });

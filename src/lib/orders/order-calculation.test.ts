@@ -20,11 +20,15 @@ describe("order calculation", () => {
   });
 
   it("calculates post shipping and free-shipping threshold", () => {
-    expect(calculateOrderShipping(3780, 378, "post", 90, 3000)).toBe(0);
-    expect(calculateOrderShipping(1890, 0, "post", 90, 3000)).toBe(90);
+    expect(
+      calculateOrderShipping(3780, 378, { price: 90, freeFrom: 3000 }),
+    ).toBe(0);
+    expect(
+      calculateOrderShipping(1890, 0, { price: 90, freeFrom: 3000 }),
+    ).toBe(90);
   });
 
   it("does not charge shipping for pickup", () => {
-    expect(calculateOrderShipping(1890, 0, "pickup", 90, 3000)).toBe(0);
+    expect(calculateOrderShipping(1890, 0, { price: 0 })).toBe(0);
   });
 });

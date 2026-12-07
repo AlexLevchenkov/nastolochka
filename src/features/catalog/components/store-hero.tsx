@@ -2,7 +2,13 @@ import { Icon } from "@components/store/icon";
 import type { Game } from "../types";
 import { GameCover } from "./game-cover";
 
-export function StoreHero({ games }: { games: Game[] }) {
+export function StoreHero({
+  games,
+  coverImprint,
+}: {
+  games: Game[];
+  coverImprint: string;
+}) {
   return (
     <section className="relative mb-10 grid min-h-[325px] overflow-hidden rounded-2xl bg-[#f0d6c8] md:grid-cols-[1.1fr_1fr]">
       <div className="relative z-10 px-7 py-9 md:px-10 md:py-11">
@@ -37,10 +43,10 @@ export function StoreHero({ games }: { games: Game[] }) {
           ✳
         </span>
         <div className="absolute left-[4%] top-16 w-[158px] -rotate-[17deg]">
-          <GameCover game={games[1]} />
+          <GameCover game={games[1]} coverImprint={coverImprint} />
         </div>
         <div className="absolute right-[16%] top-8 w-[184px] rotate-[12deg]">
-          <GameCover game={games[0]} />
+          <GameCover game={games[0]} coverImprint={coverImprint} />
         </div>
         <div className="absolute bottom-7 right-8 rotate-[-7deg] rounded-full bg-[#fcf6e8] px-5 py-3 text-center text-xs shadow-sm">
           Менше скролу.

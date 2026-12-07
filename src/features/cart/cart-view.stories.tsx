@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { CartView } from "./cart-view";
 
 const game = {
@@ -23,6 +22,27 @@ const meta = {
   component: CartView,
   args: {
     games: [game],
+    coverImprint: "woodland",
+    deliveryOptions: [
+      {
+        id: "post",
+        label: "Нова пошта",
+        note: "90 ₴",
+        price: 90,
+        freeFrom: 3000,
+        enabled: true,
+      },
+      {
+        id: "pickup",
+        label: "Самовивіз",
+        note: "Безкоштовно",
+        price: 0,
+        enabled: true,
+      },
+    ],
+    promotions: [
+      { code: "NASTO10", discountPercent: 10, enabled: true },
+    ],
     cart: { 1: 1 },
     update: fn(),
     clear: fn(),
@@ -41,5 +61,36 @@ export const CheckoutAvailable: Story = {
     await expect(
       canvas.getByRole("button", { name: "До оформлення" }),
     ).toBeInTheDocument();
+  },
+};
+
+export const UsesConfiguredPromotion: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText("Промокод"), "NASTO10");
+    await userEvent.click(canvas.getByRole("button", { name: "Додати" }));
+    await expect(
+      canvas.getByText("Знижку 10% застосовано"),
+    ).toBeInTheDocument();
+  },
+};
+
+export const SelectsFirstEnabledDeliveryOption: Story = {
+  args: {
+    deliveryOptions: [
+      {
+        id: "pickup",
+        label: "Самовивіз",
+        note: "Безкоштовно",
+        price: 0,
+        enabled: true,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("radio", { name: /Самовивіз/ }),
+    ).toBeChecked();
   },
 };

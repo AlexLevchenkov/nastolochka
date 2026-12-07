@@ -16,15 +16,27 @@ describe("GET /api/store", () => {
   });
 
   it("returns the store snapshot", async () => {
-    getSnapshotMock.mockResolvedValue({ products: [], categories: [] });
+    const snapshot = {
+      products: [],
+      categories: [],
+      settings: {
+        storeName: "Настолочка",
+        slogan: "Місце гри",
+        contactEmail: "hello@example.com",
+        coverImprint: "woodland",
+        sampleProductDescription: "Опис",
+      },
+      deliveryOptions: [],
+      promotions: [],
+    };
+    getSnapshotMock.mockResolvedValue(snapshot);
 
     const response = await GET();
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      products: [],
-      categories: [],
-    });
+    const payload = await response.json();
+    expect(payload).toEqual(snapshot);
+    expect(payload).not.toHaveProperty("orders");
   });
 
   it("returns an API error with status 500", async () => {

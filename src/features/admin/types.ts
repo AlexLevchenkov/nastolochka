@@ -20,30 +20,31 @@ export type AdminProduct = {
 
 export type OrderStatus = "Нове" | "В обробці" | "Відправлено" | "Виконано";
 
-export type DemoOrder = {
-  id: string;
-  customer: string;
-  city: string;
-  product: number;
-  quantity: number;
-  status: OrderStatus;
-  day: number;
+export type AdminIdentity = {
+  username: string;
+  role: "owner" | "admin";
 };
 
-export type AdminOrder = DemoOrder & {
-  game: AdminProduct;
-  total: number;
-  databaseId?: number;
-  number?: string;
-  phone?: string;
-  email?: string;
+export type AdminOrder = {
+  id: string;
+  databaseId: number;
+  number: string;
+  customer: string;
+  city: string;
+  phone: string;
+  email: string;
   branch?: string;
   comment?: string;
-  deliveryMethod?: "post" | "pickup";
-  subtotal?: number;
-  discount?: number;
-  shipping?: number;
-  items?: Array<{
+  deliveryMethod: "post" | "pickup";
+  deliveryLabel: string;
+  subtotal: number;
+  discount: number;
+  shipping: number;
+  total: number;
+  status: OrderStatus;
+  createdAt: string;
+  items: Array<{
+    id: number;
     productId: number;
     name: string;
     price: number;

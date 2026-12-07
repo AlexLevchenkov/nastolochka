@@ -25,6 +25,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     game,
+    coverImprint: "woodland",
     onOpen: fn(),
     onAdd: fn(),
     liked: false,

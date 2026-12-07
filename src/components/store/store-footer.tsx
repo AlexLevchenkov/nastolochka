@@ -48,7 +48,7 @@ export function StoreFooter({
               href="/admin"
               className="text-xs text-[#68715f] underline underline-offset-4"
             >
-              Адмінка · демо
+              Адмінка
             </Link>
             <p className="text-xs text-[#68715f]">
               © Nastolochka. Створено для часу разом.

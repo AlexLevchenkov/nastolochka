@@ -1,3 +1,5 @@
+import type { DeliveryOption } from "@store/types";
+
 export type OrderItemTotal = {
   productId: number;
   quantity: number;
@@ -28,12 +30,10 @@ export function calculateOrderDiscount(
 export function calculateOrderShipping(
   subtotal: number,
   discount: number,
-  method: "post" | "pickup",
-  postPrice: number,
-  postFreeFrom: number,
+  deliveryOption: Pick<DeliveryOption, "price" | "freeFrom">,
 ): number {
-  if (method === "pickup") {
-    return 0;
-  }
-  return subtotal - discount >= postFreeFrom ? 0 : postPrice;
+  return deliveryOption.freeFrom !== undefined &&
+    subtotal - discount >= deliveryOption.freeFrom
+    ? 0
+    : deliveryOption.price;
 }

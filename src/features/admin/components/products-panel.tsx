@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@components/store/icon";
-import { storeAdmin } from "@demo/store-data";
+import { adminDefaults } from "@store/static-data";
 import { formatAdminMoney } from "../data";
 import type { AdminProduct } from "../types";
 import { StatusBadge } from "./status-badge";
@@ -10,7 +10,7 @@ const buttonClass =
   "flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#dce0d3] bg-white px-4 text-sm transition hover:bg-[#eff2e8] focus-visible:ring-2 focus-visible:ring-[#72845f]";
 const inputClass =
   "min-h-11 w-full min-w-0 rounded-lg border border-[#dce0d3] bg-[#fafbf7] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#72845f]";
-const allCategoriesLabel = storeAdmin.defaults.allCategoriesLabel;
+const allCategoriesLabel = adminDefaults.allCategoriesLabel;
 
 export function ProductsPanel({
   products,

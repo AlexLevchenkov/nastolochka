@@ -9,8 +9,10 @@ export function GameCard({
   onAdd,
   liked,
   onToggleFavorite,
+  coverImprint,
 }: {
   game: Game;
+  coverImprint: string;
   onOpen: () => void;
   onAdd: () => void;
   liked: boolean;
@@ -46,7 +48,7 @@ export function GameCard({
           aria-label={`Переглянути ${game.name}`}
           className="w-[146px] -rotate-6 transition duration-300 group-hover:rotate-0 group-hover:scale-105 focus-visible:ring-2"
         >
-          <GameCover game={game} />
+          <GameCover game={game} coverImprint={coverImprint} />
         </button>
       </div>
       <div className="pt-4">

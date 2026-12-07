@@ -1,18 +1,20 @@
 import { Icon } from "@components/store/icon";
 import { formatMoney } from "../format";
 import type { Game } from "../types";
-import { findDelivery, storeStatic } from "@demo/store-data";
 import { GameCover } from "./game-cover";
-
-const sampleProductDescription = storeStatic.settings.sampleProductDescription;
-const deliveryLabel = findDelivery("post").label;
 
 export function ProductDetail({
   game,
+  coverImprint,
+  sampleProductDescription,
+  deliveryLabel,
   onBack,
   onAdd,
 }: {
   game: Game;
+  coverImprint: string;
+  sampleProductDescription: string;
+  deliveryLabel?: string;
   onBack: () => void;
   onAdd: () => void;
 }) {
@@ -24,7 +26,7 @@ export function ProductDetail({
       <div className="grid gap-10 md:grid-cols-2">
         <div className="flex min-h-[480px] items-center justify-center rounded-2xl bg-[#eeede7] p-14">
           <div className="w-[240px] -rotate-6">
-            <GameCover game={game} />
+            <GameCover game={game} coverImprint={coverImprint} />
           </div>
         </div>
         <div className="py-6">
@@ -62,10 +64,12 @@ export function ProductDetail({
             <Icon name="bag" />
             Додати до кошика
           </button>
-          <p className="mt-5 flex items-center gap-2 text-sm text-[#656e5d]">
-            <Icon name="truck" />
-            Доставка {deliveryLabel} по Україні
-          </p>
+          {deliveryLabel && (
+            <p className="mt-5 flex items-center gap-2 text-sm text-[#656e5d]">
+              <Icon name="truck" />
+              Доставка {deliveryLabel} по Україні
+            </p>
+          )}
         </div>
       </div>
     </section>

@@ -36,8 +36,6 @@
       "@lib/*": ["./src/lib/*"],
       "@database": ["./src/lib/database/index.ts"],
       "@database/*": ["./src/lib/database/*"],
-      "@demo": ["./src/lib/demo/index.ts"],
-      "@demo/*": ["./src/lib/demo/*"],
       "@store": ["./src/lib/store/index.ts"],
       "@store/*": ["./src/lib/store/*"],
       "@prisma-lib": ["./src/lib/prisma/index.ts"],

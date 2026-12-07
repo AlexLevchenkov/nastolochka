@@ -1,6 +1,11 @@
 import type { AdminProduct } from "@admin/types";
 import type { Category, Game } from "@catalog/types";
-import type { StoreSettings } from "@demo/mock-db";
+import type {
+  CheckoutConfiguration,
+  DeliveryOption,
+  Promotion,
+  StoreSettings,
+} from "@store/types";
 import type {
   DatabaseErrorResponse,
   StoreDatabase,
@@ -26,6 +31,12 @@ export const storeDatabase: StoreDatabase = {
   async getSnapshot(): Promise<StoreSnapshot> {
     return readJson<StoreSnapshot>(
       await fetch("/api/store", { cache: "no-store" }),
+    );
+  },
+
+  async getCheckoutConfiguration(): Promise<CheckoutConfiguration> {
+    return readJson<CheckoutConfiguration>(
+      await fetch("/api/admin/checkout-config", { cache: "no-store" }),
     );
   },
 
@@ -80,6 +91,39 @@ export const storeDatabase: StoreDatabase = {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ settings }),
+      }),
+    );
+  },
+
+  async saveDeliveryOption(
+    deliveryOption: DeliveryOption,
+  ): Promise<DeliveryOption> {
+    return readJson<DeliveryOption>(
+      await fetch("/api/store/delivery-options", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deliveryOption }),
+      }),
+    );
+  },
+
+  async savePromotion(
+    promotion: Promotion,
+    originalCode?: string,
+  ): Promise<Promotion> {
+    return readJson<Promotion>(
+      await fetch("/api/store/promotions", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ promotion, originalCode }),
+      }),
+    );
+  },
+
+  async deletePromotion(code: string): Promise<void> {
+    await readJson<{ success: true }>(
+      await fetch(`/api/store/promotions/${encodeURIComponent(code)}`, {
+        method: "DELETE",
       }),
     );
   },

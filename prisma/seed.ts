@@ -19,6 +19,29 @@ const categories = [
   { name: "Для дітей", icon: "sun", detail: "Маленькі великі відкриття", color: "#a8c3bb" },
 ];
 
+const deliveryOptions = [
+  {
+    id: "post",
+    label: "Нова пошта",
+    note: "90 ₴ · безкоштовно від 3 000 ₴",
+    price: 90,
+    freeFrom: 3000,
+    enabled: true,
+  },
+  {
+    id: "pickup",
+    label: "Самовивіз",
+    note: "Безкоштовно",
+    price: 0,
+    freeFrom: null,
+    enabled: true,
+  },
+];
+
+const promotions = [
+  { code: "NASTO10", discountPercent: 10, enabled: true },
+];
+
 const products = [
   [1, "Каскадія", "Маленькі рішення. Велика екосистема.", "Сімейні", 1890, 2100, "#d7ded1", "#284f45", "forest", "1–4", "30–45", "10+", "Хіт продажів"],
   [2, "Крила", "Ваша колекція крилатих див.", "Стратегії", 2490, null, "#a9c2cf", "#203b4b", "bird", "1–5", "40–70", "10+", "Вибір команди"],
@@ -94,6 +117,16 @@ async function main() {
       sampleProductDescription:
         "Зберіть близьких за одним столом і пориньте у світ захопливих рішень. Гарні компоненти, цікаві механіки та нові враження в кожній партії.",
     },
+  });
+
+  await prisma.deliveryOption.createMany({
+    data: deliveryOptions,
+    skipDuplicates: true,
+  });
+
+  await prisma.promotion.createMany({
+    data: promotions,
+    skipDuplicates: true,
   });
 
 }

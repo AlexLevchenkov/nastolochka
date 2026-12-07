@@ -4,12 +4,11 @@ import { useState } from "react";
 import { Icon } from "@components";
 import { formatMoney, GameCover } from "@catalog";
 import type { CartItems, Game } from "@catalog";
-import {
-  findDelivery,
-  findPromotion,
-  storeStatic,
-  type DeliveryMethod,
-} from "@demo/store-data";
+import type {
+  DeliveryMethod,
+  DeliveryOption,
+  Promotion,
+} from "@store/types";
 
 type SavedOrder = {
   id: string;
@@ -18,6 +17,9 @@ type SavedOrder = {
 
 export function CartView({
   games,
+  coverImprint,
+  deliveryOptions,
+  promotions,
   cart,
   update,
   clear,
@@ -25,6 +27,9 @@ export function CartView({
   shop,
 }: {
   games: Game[];
+  coverImprint: string;
+  deliveryOptions: DeliveryOption[];
+  promotions: Promotion[];
   cart: CartItems;
   update: (id: number, delta: number) => void;
   clear: () => void;
@@ -55,17 +60,18 @@ export function CartView({
     0,
   );
   const discount = Math.round((subtotal * discountPercent) / 100);
-  const deliveryOption = findDelivery(delivery);
+  const deliveryOption =
+    deliveryOptions.find((option) => option.id === delivery && option.enabled) ??
+    deliveryOptions.find((option) => option.enabled);
+  const deliveryMethod = deliveryOption?.id ?? delivery;
   const shipping =
-    deliveryOption.freeFrom !== undefined &&
+    deliveryOption?.freeFrom !== undefined &&
     subtotal - discount >= deliveryOption.freeFrom
       ? 0
-      : deliveryOption.price;
+      : deliveryOption?.price ?? 0;
   const total = subtotal - discount + shipping;
-  const examplePromotion = storeStatic.examplePromotion;
   const inputClass =
     "mt-2 min-h-12 w-full min-w-0 rounded-lg border border-[#d7dacd] bg-[#faf9f5] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#708363]";
-  const checkoutExamples = storeStatic.checkoutExamples;
 
   if (saved) {
     return (
@@ -145,7 +151,7 @@ export function CartView({
                     aria-label={`Переглянути ${game.name}`}
                     className="w-16 shrink-0 focus-visible:ring-2"
                   >
-                    <GameCover game={game} />
+                    <GameCover game={game} coverImprint={coverImprint} />
                   </button>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-[#68715f]">{game.category}</p>
@@ -191,6 +197,11 @@ export function CartView({
                   </div>
                 </article>
               ))}
+              {!deliveryOptions.length && (
+                <p role="alert" className="mt-3 text-sm text-[#9a392a]">
+                  Наразі немає доступних способів доставки.
+                </p>
+              )}
             </div>
             <button
               onClick={() => {
@@ -223,7 +234,7 @@ export function CartView({
                         phone: form.get("phone"),
                         email: form.get("email"),
                         city: form.get("city"),
-                        deliveryMethod: delivery,
+                        deliveryMethod,
                         branch: form.get("branch") || undefined,
                         comment: form.get("comment") || undefined,
                         promotionCode: promo || undefined,
@@ -238,11 +249,16 @@ export function CartView({
                       total?: number;
                       error?: string;
                     };
-                    if (!response.ok || !payload.number) {
+                    if (
+                      !response.ok ||
+                      !payload.number ||
+                      typeof payload.total !== "number" ||
+                      !Number.isFinite(payload.total)
+                    ) {
                       throw new Error(payload.error ?? "Не вдалося оформити замовлення.");
                     }
                     clear();
-                    setSaved({ id: payload.number, total: payload.total ?? total });
+                    setSaved({ id: payload.number, total: payload.total });
                     setIdempotencyKey(crypto.randomUUID());
                     setError("");
                   } catch (submitError) {
@@ -269,7 +285,7 @@ export function CartView({
                       required
                       minLength={2}
                       maxLength={120}
-                      placeholder={checkoutExamples.name}
+                      placeholder="Ім’я та прізвище"
                       className={inputClass}
                     />
                   </label>
@@ -281,7 +297,7 @@ export function CartView({
                       required
                       minLength={10}
                       maxLength={120}
-                      placeholder={checkoutExamples.phone}
+                      placeholder="+380 00 000 00 00"
                       className={inputClass}
                     />
                   </label>
@@ -293,7 +309,7 @@ export function CartView({
                       required
                       minLength={2}
                       maxLength={120}
-                      placeholder={checkoutExamples.email}
+                      placeholder="name@example.com"
                       className={inputClass}
                     />
                   </label>
@@ -305,18 +321,18 @@ export function CartView({
                       required
                       minLength={2}
                       maxLength={120}
-                      placeholder={checkoutExamples.city}
+                      placeholder="Ваше місто"
                       className={inputClass}
                     />
                   </label>
                 </div>
-                {delivery === "post" && (
+                {deliveryMethod === "post" && (
                   <label className="mt-4 block text-sm">
-                    Відділення Нової пошти
+                    {deliveryOption?.label ?? "Доставка"}: відділення або адреса
                     <input
                       name="branch"
                       required
-                      placeholder={checkoutExamples.branch}
+                      placeholder="Номер відділення або адреса доставки"
                       maxLength={150}
                       className={inputClass}
                     />
@@ -351,10 +367,14 @@ export function CartView({
                 )}
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !deliveryOption}
                   className="mt-5 min-h-12 w-full rounded-lg bg-[#354b39] px-4 text-sm text-white focus-visible:ring-2"
                 >
-                  {submitting ? "Оформлюємо…" : `Підтвердити замовлення · ${formatMoney(total)}`}
+                  {submitting
+                    ? "Оформлюємо…"
+                    : deliveryOption
+                      ? `Підтвердити замовлення · ${formatMoney(total)}`
+                      : "Немає доступних способів доставки"}
                 </button>
               </form>
             )}
@@ -367,20 +387,24 @@ export function CartView({
             discountPercent={discountPercent}
             shipping={shipping}
             total={total}
-            delivery={delivery}
+            delivery={deliveryMethod}
+            deliveryOptions={deliveryOptions}
             promo={promo}
-            examplePromotion={examplePromotion}
             promoMessage={promoMessage}
             checkout={checkout}
             onSetDelivery={setDelivery}
             onSetPromo={setPromo}
             onApplyPromo={() => {
-              const promotion = findPromotion(promo);
+              const promotion = promotions.find(
+                (item) =>
+                  item.enabled &&
+                  item.code === promo.trim().toUpperCase(),
+              );
               setDiscountPercent(promotion?.discountPercent ?? 0);
               setPromoMessage(
                 promotion
                   ? `Знижку ${promotion.discountPercent}% застосовано`
-                  : `Промокод не знайдено. Спробуйте ${examplePromotion.code}.`,
+                  : "Промокод не знайдено. Перевірте код і спробуйте ще раз.",
               );
             }}
             onCheckout={() => {
@@ -403,8 +427,8 @@ function OrderSummary({
   shipping,
   total,
   delivery,
+  deliveryOptions,
   promo,
-  examplePromotion,
   promoMessage,
   checkout,
   onSetDelivery,
@@ -420,8 +444,8 @@ function OrderSummary({
   shipping: number;
   total: number;
   delivery: DeliveryMethod;
+  deliveryOptions: DeliveryOption[];
   promo: string;
-  examplePromotion: { code: string; discountPercent: number };
   promoMessage: string;
   checkout: boolean;
   onSetDelivery: (method: DeliveryMethod) => void;
@@ -454,7 +478,7 @@ function OrderSummary({
       <fieldset className="mt-6 min-w-0 border-t border-[#d7dccd] pt-5">
         <legend className="sr-only">Спосіб доставки</legend>
         <p className="text-sm font-semibold">Доставка</p>
-        {storeStatic.deliveryOptions.map((option) => (
+        {deliveryOptions.map((option) => (
           <label
             key={option.id}
             className="mt-3 flex min-h-11 cursor-pointer items-start gap-2 text-sm"
@@ -492,7 +516,7 @@ function OrderSummary({
             id="promo"
             value={promo}
             onChange={(event) => onSetPromo(event.target.value)}
-            placeholder={examplePromotion.code}
+            placeholder="Введіть промокод"
             className="min-h-11 w-full min-w-0 rounded-lg border border-[#d0d6c7] bg-[#faf9f5] px-3 text-sm focus-visible:ring-2"
           />
           <button className="min-h-11 shrink-0 rounded-lg border border-[#bbc5af] px-3 text-sm focus-visible:ring-2">
@@ -500,8 +524,7 @@ function OrderSummary({
           </button>
         </div>
         <p aria-live="polite" className="mt-2 text-sm leading-6 text-[#526246]">
-          {promoMessage ||
-            `Спробуйте ${examplePromotion.code} — знижка ${examplePromotion.discountPercent}%.`}
+          {promoMessage || "Введіть промокод, якщо маєте його."}
         </p>
       </form>
 

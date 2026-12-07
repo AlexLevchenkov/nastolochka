@@ -34,8 +34,7 @@ The complete index and loading rules are in
 - `src/features/cart/` - cart.
 - `src/features/admin/` - admin UI.
 - `src/lib/database/` - database contracts, guards and API client.
-- `src/lib/demo/` - fallback demo data and static demo access.
-- `src/lib/store/` - React store loading hook.
+- `src/lib/store/` - React store loading hook, static UI defaults and data types.
 - `src/lib/prisma/` - server-side Prisma client.
 - `src/lib/database/` - database contracts, guards, client and repository.
 - `prisma/` - Prisma schema, migrations and seed.
@@ -47,7 +46,7 @@ Use domain aliases for active folders:
 
 - `@components/*`, `@features/*`
 - `@admin/*`, `@catalog/*`, `@cart/*`
-- `@lib/*`, `@database/*`, `@demo/*`, `@store/*`, `@prisma-lib/*`
+- `@lib/*`, `@database/*`, `@store/*`, `@prisma-lib/*`
 - `@/*` remains available for less common `src/*` paths.
 
 ## Stack

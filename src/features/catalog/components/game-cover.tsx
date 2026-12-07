@@ -1,9 +1,12 @@
-import { storeStatic } from "@demo/store-data";
 import type { Game } from "../types";
 
-const coverImprint = storeStatic.settings.coverImprint;
-
-export function GameCover({ game }: { game: Game }) {
+export function GameCover({
+  game,
+  coverImprint,
+}: {
+  game: Game;
+  coverImprint: string;
+}) {
   return (
     <div
       role="img"

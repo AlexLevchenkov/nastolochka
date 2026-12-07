@@ -18,8 +18,10 @@ Use `@/*` imports for `src/*`.
 - Browser code does not call Prisma directly.
 - API routes call repositories.
 - Prisma operations live only in the server repository.
-- Static demo values may remain in `mock-db.ts`, but must not be described as
-  database records.
+- Mutable store data belongs in PostgreSQL and is accessed through API routes
+  and repositories.
+- Keep genuinely static presentation defaults in typed code constants, not in
+  mock database modules.
 
 ## Separation
 

@@ -8,17 +8,19 @@ const meta = {
   tags: ["autodocs"],
   args: {
     page: "overview",
+    user: { username: "owner", role: "owner" },
   },
 } satisfies Meta<typeof AdminHeader>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const DatabaseBackedDemo: Story = {
+export const AuthenticatedAdministrator: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByText("PostgreSQL · демоадмінка"),
+      canvas.getByText("PostgreSQL · дані магазину"),
     ).toBeInTheDocument();
+    await expect(canvas.getByText("owner")).toBeInTheDocument();
   },
 };

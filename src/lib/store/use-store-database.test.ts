@@ -18,7 +18,6 @@ import { useStoreDatabase } from "./use-store-database";
 const snapshot = {
   products: [],
   categories: [],
-  orders: [],
   settings: {
     storeName: "Nastolochka",
     slogan: "Місце гри",
@@ -26,6 +25,8 @@ const snapshot = {
     coverImprint: "woodland",
     sampleProductDescription: "Опис",
   },
+  deliveryOptions: [],
+  promotions: [],
 };
 
 afterEach(() => {

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   isSaveCategoryRequest,
+  isSaveDeliveryOptionRequest,
   isSaveProductRequest,
   isSaveProductsRequest,
+  isSavePromotionRequest,
   isSaveSettingsRequest,
 } from "./guards";
 
@@ -91,6 +93,54 @@ describe("database request guards", () => {
     expect(
       isSaveSettingsRequest({
         settings: { storeName: "Nastolochka" },
+      }),
+    ).toBe(false);
+  });
+
+  it("validates delivery option pricing", () => {
+    expect(
+      isSaveDeliveryOptionRequest({
+        deliveryOption: {
+          id: "post",
+          label: "Нова пошта",
+          note: "90 ₴",
+          price: 90,
+          freeFrom: 3000,
+          enabled: true,
+        },
+      }),
+    ).toBe(true);
+    expect(
+      isSaveDeliveryOptionRequest({
+        deliveryOption: {
+          id: "post",
+          label: "Нова пошта",
+          note: "90 ₴",
+          price: -1,
+          enabled: true,
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("validates promotion codes and discount percentages", () => {
+    expect(
+      isSavePromotionRequest({
+        promotion: {
+          code: "nasto10",
+          discountPercent: 10,
+          enabled: true,
+        },
+        originalCode: "OLD10",
+      }),
+    ).toBe(true);
+    expect(
+      isSavePromotionRequest({
+        promotion: {
+          code: "TOO-MUCH",
+          discountPercent: 101,
+          enabled: true,
+        },
       }),
     ).toBe(false);
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DatabaseErrorState, DatabaseLoadingState, Icon } from "@components";
 import {
@@ -15,17 +15,55 @@ import {
   ProductsPanel,
   SettingsPanel,
 } from "@admin/components";
-import type { AdminOrder, AdminProduct, AdminSection } from "@admin/types";
+import type {
+  AdminIdentity,
+  AdminOrder,
+  AdminProduct,
+  AdminSection,
+} from "@admin/types";
 import type { Game } from "@catalog/types";
+import { calculateOrderMetrics } from "./data";
 import { useStoreDatabase } from "@store/use-store-database";
 import { storeDatabase } from "@database/client";
-import type { StoreSettings } from "@demo/mock-db";
+import type {
+  CheckoutConfiguration,
+  DeliveryOption,
+  Promotion,
+  StoreSettings,
+} from "@store/types";
+import { adminDefaults, newProductDefaults } from "@store/static-data";
 import type { Category } from "@catalog/types";
+
+type AdminOrderRecord = {
+  id: number;
+  number: string;
+  customerName: string;
+  phone: string;
+  email: string;
+  city: string;
+  deliveryMethod: "post" | "pickup";
+  deliveryLabel: string;
+  branch?: string;
+  comment?: string;
+  subtotal: number;
+  discount: number;
+  shipping: number;
+  total: number;
+  status: AdminOrder["status"];
+  items: Array<{
+    id: number;
+    productId: number;
+    name: string;
+    price: number;
+    quantity: number;
+  }>;
+  createdAt: string;
+};
 
 const primaryButton =
   "flex min-h-12 items-center gap-2 rounded-lg bg-[#354e3a] px-5 text-sm font-medium text-white hover:bg-[#263f2b] focus-visible:ring-2";
 
-export function AdminPage() {
+export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
   const router = useRouter();
   const {
     products,
@@ -36,10 +74,9 @@ export function AdminPage() {
     refresh,
   } = useStoreDatabase();
   const [page, setPage] = useState<AdminSection>("overview");
-  const [role, setRole] = useState<"owner" | "admin">("admin");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState(
-    "Усі категорії",
+  const [category, setCategory] = useState<string>(
+    adminDefaults.allCategoriesLabel,
   );
   const [status, setStatus] = useState("Усі статуси");
   const [editing, setEditing] = useState<AdminProduct | null>(null);
@@ -47,85 +84,119 @@ export function AdminPage() {
   const [error, setError] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
   const [adminOrders, setAdminOrders] = useState<AdminOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [checkoutConfiguration, setCheckoutConfiguration] =
+    useState<CheckoutConfiguration | null>(null);
+  const [checkoutConfigurationLoading, setCheckoutConfigurationLoading] =
+    useState(false);
+
+  const loadCheckoutConfiguration = useCallback(async () => {
+    try {
+      const configuration = await storeDatabase.getCheckoutConfiguration();
+      setCheckoutConfiguration(configuration);
+      return configuration;
+    } finally {
+      setCheckoutConfigurationLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    void fetch("/api/admin/auth/me")
-      .then((response) => response.json() as Promise<{
-        user?: { role?: "owner" | "admin" };
-      }>)
-      .then((payload) => {
-        if (payload.user?.role) {
-          setRole(payload.user.role);
+    if (page === "settings") {
+      void loadCheckoutConfiguration()
+        .then(() => setError(""))
+        .catch((configurationError: unknown) => {
+          setError(
+            configurationError instanceof Error
+              ? configurationError.message
+              : "Не вдалося завантажити налаштування оформлення.",
+          );
+        });
+    }
+  }, [page, loadCheckoutConfiguration]);
+
+  const loadAdminOrders = useCallback(async () => {
+    const response = await fetch("/api/admin/orders");
+    const payload = (await response.json()) as {
+      orders?: AdminOrderRecord[];
+      error?: string;
+    };
+    if (!response.ok) {
+      throw new Error(payload.error ?? "Не вдалося завантажити замовлення.");
+    }
+    if (!Array.isArray(payload.orders)) {
+      throw new Error("Сервер повернув некоректний список замовлень.");
+    }
+    return payload.orders.map((order) => ({
+      id: order.number,
+      databaseId: order.id,
+      number: order.number,
+      customer: order.customerName,
+      city: order.city,
+      phone: order.phone,
+      email: order.email,
+      branch: order.branch,
+      comment: order.comment,
+      deliveryMethod: order.deliveryMethod,
+      deliveryLabel: order.deliveryLabel,
+      subtotal: order.subtotal,
+      discount: order.discount,
+      shipping: order.shipping,
+      total: order.total,
+      status: order.status,
+      createdAt: order.createdAt,
+      items: order.items,
+    }));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    loadAdminOrders()
+      .then((orders) => {
+        if (active) {
+          setAdminOrders(orders);
         }
       })
-      .catch(() => setRole("admin"));
-  }, []);
+      .catch((orderError: unknown) => {
+        if (active) {
+          setOrdersError(
+            orderError instanceof Error
+              ? orderError.message
+              : "Не вдалося завантажити замовлення.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setOrdersLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadAdminOrders]);
 
-  useEffect(() => {
-    void fetch("/api/admin/orders")
-      .then((response) => response.json() as Promise<{
-        orders?: Array<{
-          id: number;
-          number: string;
-          customerName: string;
-          phone: string;
-          email: string;
-          city: string;
-          deliveryMethod: "post" | "pickup";
-          branch?: string;
-          comment?: string;
-          subtotal: number;
-          discount: number;
-          shipping: number;
-          total: number;
-          status: AdminOrder["status"];
-          items: Array<{ productId: number; name: string; price: number; quantity: number }>;
-        }>;
-      }>)
-      .then((payload) => {
-        setAdminOrders(
-          (payload.orders ?? []).map((order) => {
-            const first = order.items[0];
-            return {
-              id: order.number,
-              databaseId: order.id,
-              number: order.number,
-              customer: order.customerName,
-              city: order.city,
-              phone: order.phone,
-              email: order.email,
-              branch: order.branch,
-              comment: order.comment,
-              deliveryMethod: order.deliveryMethod,
-              subtotal: order.subtotal,
-              discount: order.discount,
-              shipping: order.shipping,
-              product: first?.productId ?? 0,
-              quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
-              status: order.status,
-              day: 0,
-              total: order.total,
-              items: order.items,
-              game: {
-                id: first?.productId ?? 0,
-                name: first?.name ?? "Кілька товарів",
-                category: "",
-                price: first?.price ?? order.total,
-                color: "#d7ded1",
-                ink: "#284f45",
-              },
-            };
-          }),
+  const retryAdminOrders = useCallback(() => {
+    setOrdersLoading(true);
+    setOrdersError(null);
+    loadAdminOrders()
+      .then(setAdminOrders)
+      .catch((orderError: unknown) => {
+        setOrdersError(
+          orderError instanceof Error
+            ? orderError.message
+            : "Не вдалося завантажити замовлення.",
         );
       })
-      .catch(() => setAdminOrders([]));
-  }, []);
+      .finally(() => setOrdersLoading(false));
+  }, [loadAdminOrders]);
 
   const adminProducts = products.map(toAdminProduct);
-  const categories = databaseCategories.map((category) => category.name);
+  const categories = databaseCategories.map((item) => item.name);
   const categoryRecords = databaseCategories;
 
-  const orders: AdminOrder[] = adminOrders;
+  const orders = adminOrders;
+  const orderMetrics = calculateOrderMetrics(orders);
 
   const filteredOrders = orders.filter(
     (order) =>
@@ -134,16 +205,12 @@ export function AdminPage() {
         .toLocaleLowerCase("uk-UA")
         .includes(query.toLocaleLowerCase("uk-UA")),
   );
-  const revenue = orders.reduce((sum, order) => sum + order.total, 0);
-  const dailyRevenue = Array.from({ length: 7 }, (_, day) =>
-    orders
-      .filter((order) => order.day === day)
-      .reduce((sum, order) => sum + order.total, 0),
-  );
-  const maxDailyRevenue = Math.max(...dailyRevenue, 1);
   const currentOrder = orders.find((order) => order.id === selectedOrder);
 
-  if (databaseStatus === "loading") {
+  if (
+    databaseStatus === "loading" ||
+    (ordersLoading && (page === "overview" || page === "orders"))
+  ) {
     return (
       <DatabaseLoadingState label="Завантаження адмін-панелі…" />
     );
@@ -159,7 +226,23 @@ export function AdminPage() {
     );
   }
 
+  if (
+    ordersError &&
+    (page === "overview" || page === "orders")
+  ) {
+    return (
+      <DatabaseErrorState
+        title="Не вдалося завантажити замовлення"
+        message={ordersError}
+        onRetry={retryAdminOrders}
+      />
+    );
+  }
+
   function navigate(nextPage: AdminSection) {
+    if (nextPage === "settings") {
+      setCheckoutConfigurationLoading(true);
+    }
     setPage(nextPage);
     setQuery("");
     setEditing(null);
@@ -175,9 +258,7 @@ export function AdminPage() {
       id: nextId,
       name: "",
       category: categories[0] ?? "",
-      price: 500,
-      color: "#d7ded1",
-      ink: "#284f45",
+      ...newProductDefaults,
     });
   }
 
@@ -208,6 +289,60 @@ export function AdminPage() {
         saveError instanceof Error
           ? saveError.message
           : "Не вдалося зберегти налаштування.",
+      );
+    }
+  }
+
+  async function saveDeliveryOption(option: DeliveryOption) {
+    try {
+      await storeDatabase.saveDeliveryOption(option);
+      await loadCheckoutConfiguration();
+      await refresh();
+      setError("");
+      setMessage("Спосіб доставки збережено.");
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Не вдалося зберегти спосіб доставки.",
+      );
+    }
+  }
+
+  async function savePromotion(
+    promotion: Promotion,
+    originalCode?: string,
+  ) {
+    try {
+      await storeDatabase.savePromotion(promotion, originalCode);
+      await loadCheckoutConfiguration();
+      await refresh();
+      setError("");
+      setMessage("Промокод збережено.");
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Не вдалося зберегти промокод.",
+      );
+    }
+  }
+
+  async function deletePromotion(code: string) {
+    if (!window.confirm(`Видалити промокод "${code}"?`)) {
+      return;
+    }
+    try {
+      await storeDatabase.deletePromotion(code);
+      await loadCheckoutConfiguration();
+      await refresh();
+      setError("");
+      setMessage("Промокод видалено.");
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Не вдалося видалити промокод.",
       );
     }
   }
@@ -313,10 +448,10 @@ export function AdminPage() {
         page={page}
         newOrders={orders.filter((order) => order.status === "Нове").length}
         onNavigate={navigate}
-        role={role}
+        role={adminUser.role}
       />
       <div className="min-w-0">
-        <AdminHeader page={page} />
+        <AdminHeader page={page} user={adminUser} />
         <main className="mx-auto max-w-[1440px] p-5 md:p-8 xl:p-10">
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -338,7 +473,7 @@ export function AdminPage() {
               <p className="mt-3 text-sm text-[#68745e]">
                 {page === "overview"
                   ? "Ось як виглядають справи вашого магазину."
-                  : "Демонстраційний інтерфейс керування магазином."}
+                  : "Керуйте каталогом, замовленнями та налаштуваннями магазину."}
               </p>
             </div>
             <button onClick={startNewProduct} className={primaryButton}>
@@ -351,8 +486,9 @@ export function AdminPage() {
             <span className="mt-1">
               <Icon name="sun" />
             </span>
-            Замовлення й аналітика вигадані. Зміни товарів і налаштувань
-            зберігаються в цьому браузері та відображаються у вітрині.
+            Каталог, налаштування, доставка, промокоди та замовлення
+            зберігаються в PostgreSQL. Оплата й інтеграція з перевізником
+            не підключені.
           </div>
 
           {message && (
@@ -382,9 +518,7 @@ export function AdminPage() {
               products={adminProducts}
               orders={orders}
               categories={categories}
-              revenue={revenue}
-              daily={dailyRevenue}
-              maxDaily={maxDailyRevenue}
+              metrics={orderMetrics}
             />
           )}
 
@@ -446,10 +580,15 @@ export function AdminPage() {
             <SettingsPanel
               settings={settings}
               onSubmit={saveSettings}
+              checkoutConfiguration={checkoutConfiguration}
+              configurationLoading={checkoutConfigurationLoading}
+              onSaveDeliveryOption={saveDeliveryOption}
+              onSavePromotion={savePromotion}
+              onDeletePromotion={deletePromotion}
             />
           )}
 
-          {page === "administrators" && role === "owner" && (
+          {page === "administrators" && adminUser.role === "owner" && (
             <AdministratorsPanel
               onPasswordChanged={() => {
                 router.push("/admin/login");

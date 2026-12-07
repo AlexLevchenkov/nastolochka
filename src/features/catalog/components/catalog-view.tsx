@@ -1,14 +1,14 @@
 import { Icon } from "@components";
-import { storeCatalog } from "@demo/store-data";
+import { allGamesCategory, catalogSettings } from "@store/static-data";
+import type { Category } from "../types";
 import type { Game } from "../types";
 import { GameCard } from "./game-card";
-
-const categories = storeCatalog.categories;
-const catalogSettings = storeCatalog.settings;
 
 export function CatalogView({
   games,
   allGames,
+  categories,
+  coverImprint,
   view,
   category,
   sale,
@@ -31,6 +31,8 @@ export function CatalogView({
 }: {
   games: Game[];
   allGames: Game[];
+  categories: Category[];
+  coverImprint: string;
   view: "shop" | "categories" | "favorites";
   category: string;
   sale: boolean;
@@ -51,16 +53,21 @@ export function CatalogView({
   onAddGame: (id: number) => void;
   onToggleFavorite: (id: number) => void;
 }) {
+  const categoryOptions = [allGamesCategory, ...categories];
+
   return (
     <>
       {(view === "shop" || view === "categories") && (
         <CategoryTiles
+          categories={categoryOptions}
           selected={category}
           onChoose={onChooseCategory}
         />
       )}
 
-      {view === "categories" && <CategoryDirectory onChoose={onChooseCategory} />}
+      {view === "categories" && (
+        <CategoryDirectory categories={categories} onChoose={onChooseCategory} />
+      )}
 
       {(view === "shop" || view === "favorites") && (
         <section id="catalog" className="scroll-mt-6">
@@ -105,6 +112,7 @@ export function CatalogView({
           <div className="grid items-start gap-8 lg:grid-cols-[218px_minmax(0,1fr)]">
             <FilterPanel
               allGames={allGames}
+              categories={categoryOptions}
               category={category}
               sale={sale}
               players={players}
@@ -124,6 +132,7 @@ export function CatalogView({
                     <GameCard
                       key={game.id}
                       game={game}
+                      coverImprint={coverImprint}
                       onOpen={() => onOpenGame(game)}
                       onAdd={() => onAddGame(game.id)}
                       liked={likedIds.includes(game.id)}
@@ -158,9 +167,11 @@ export function CatalogView({
 }
 
 function CategoryTiles({
+  categories,
   selected,
   onChoose,
 }: {
+  categories: Category[];
   selected: string;
   onChoose: (name: string) => void;
 }) {
@@ -188,8 +199,10 @@ function CategoryTiles({
 }
 
 function CategoryDirectory({
+  categories,
   onChoose,
 }: {
+  categories: Category[];
   onChoose: (name: string) => void;
 }) {
   return (
@@ -197,7 +210,7 @@ function CategoryDirectory({
       <h1 className="font-serif text-4xl">Кожному — своя гра</h1>
       <p className="mt-3 text-[#65695e]">Оберіть настрій для наступного вечора.</p>
       <div className="mt-8 grid gap-5 md:grid-cols-3">
-        {categories.slice(1).map((item) => (
+        {categories.map((item) => (
           <button
             key={item.name}
             onClick={() => onChoose(item.name)}
@@ -219,6 +232,7 @@ function CategoryDirectory({
 
 function FilterPanel({
   allGames,
+  categories,
   category,
   sale,
   players,
@@ -232,6 +246,7 @@ function FilterPanel({
   onChooseCategory,
 }: {
   allGames: Game[];
+  categories: Category[];
   category: string;
   sale: boolean;
   players: boolean;
@@ -244,6 +259,10 @@ function FilterPanel({
   onReset: () => void;
   onChooseCategory: (name: string) => void;
 }) {
+  const recommendedCategory = categories.find(
+    (item) => item.name !== catalogSettings.allCategoryName,
+  );
+
   return (
     <aside className={`${filtersOpen ? "block" : "hidden"} rounded-xl border border-[#e1e2d8] p-5 lg:block`}>
       <div className="mb-5 flex items-center justify-between">
@@ -328,19 +347,21 @@ function FilterPanel({
         />
         Тільки зі знижкою
       </label>
-      <div className="mt-6 rounded-lg bg-[#edf0e6] p-4">
-        <Icon name="sun" />
-        <p className="mt-3 font-serif text-lg">Не знаєте, що обрати?</p>
-        <p className="mt-2 text-sm leading-relaxed text-[#616c57]">
-          Почніть із сімейних — прості правила, багато задоволення.
-        </p>
-        <button
-          onClick={() => onChooseCategory("Сімейні")}
-          className="mt-3 min-h-11 text-sm font-semibold underline underline-offset-4"
-        >
-          Сімейні ігри →
-        </button>
-      </div>
+      {recommendedCategory && (
+        <div className="mt-6 rounded-lg bg-[#edf0e6] p-4">
+          <Icon name="sun" />
+          <p className="mt-3 font-serif text-lg">Не знаєте, що обрати?</p>
+          <p className="mt-2 text-sm leading-relaxed text-[#616c57]">
+            Почніть із категорії «{recommendedCategory.name}».
+          </p>
+          <button
+            onClick={() => onChooseCategory(recommendedCategory.name)}
+            className="mt-3 min-h-11 text-sm font-semibold underline underline-offset-4"
+          >
+            Ігри категорії →
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

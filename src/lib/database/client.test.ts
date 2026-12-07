@@ -13,7 +13,6 @@ describe("storeDatabase", () => {
         JSON.stringify({
           products: [],
           categories: [],
-          orders: [],
           settings: {
             storeName: "Nastolochka",
             slogan: "Місце гри",
@@ -21,6 +20,8 @@ describe("storeDatabase", () => {
             coverImprint: "woodland",
             sampleProductDescription: "Опис",
           },
+          deliveryOptions: [],
+          promotions: [],
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
@@ -62,11 +63,27 @@ describe("storeDatabase", () => {
       color: "#d7ded1",
       ink: "#284f45",
     });
-
     expect(product.id).toBe(15);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/store/products",
       expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("loads protected checkout configuration without caching", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ deliveryOptions: [], promotions: [] }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await storeDatabase.getCheckoutConfiguration();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/admin/checkout-config",
+      { cache: "no-store" },
     );
   });
 
