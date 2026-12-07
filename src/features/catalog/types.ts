@@ -4,7 +4,8 @@ export type Game = {
   id: number;
   name: string;
   subtitle: string;
-  category: string;
+  categories: string[];
+  primaryCategory: string | null;
   price: number;
   oldPrice?: number;
   color: string;

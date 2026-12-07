@@ -7,33 +7,43 @@ datasource db {
 }
 
 model Category {
-  id        Int       @id @default(autoincrement())
-  name      String    @unique
-  icon      String
-  detail    String
-  color     String
-  products  Product[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id                Int               @id @default(autoincrement())
+  name              String            @unique
+  icon              String
+  detail            String
+  color             String
+  productCategories ProductCategory[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 }
 
 model Product {
-  id        Int       @id
-  name      String
-  subtitle  String
+  id         Int               @id
+  name       String
+  subtitle   String
+  categories ProductCategory[]
+  price      Int
+  oldPrice   Int?
+  color      String
+  ink        String
+  art        String
+  players    String
+  duration   String
+  age        String
+  badge      String?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+}
+
+model ProductCategory {
+  productId  Int
   categoryId Int
-  category  Category  @relation(fields: [categoryId], references: [id])
-  price     Int
-  oldPrice  Int?
-  color     String
-  ink       String
-  art       String
-  players   String
-  duration  String
-  age       String
-  badge     String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  isPrimary  Boolean  @default(false)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([productId, categoryId])
+  @@index([categoryId])
 }
 
 model StoreSettings {
@@ -66,25 +76,25 @@ model Promotion {
 }
 
 model CustomerOrder {
-  id             Int                @id @default(autoincrement())
-  number         String             @unique
-  idempotencyKey String             @unique
+  id             Int                 @id @default(autoincrement())
+  number         String              @unique
+  idempotencyKey String              @unique
   customerName   String
   phone          String
   email          String
   city           String
   deliveryMethod String
-  deliveryLabel  String   @default("Нова пошта")
+  deliveryLabel  String              @default("Нова пошта")
   branch         String?
   comment        String?
   subtotal       Int
   discount       Int
   shipping       Int
   total          Int
-  status         String             @default("Нове")
+  status         String              @default("Нове")
   items          CustomerOrderItem[]
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 }
 
 model CustomerOrderItem {

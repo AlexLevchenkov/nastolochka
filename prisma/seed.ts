@@ -87,11 +87,10 @@ async function main() {
   const categoryIds = new Map(categoryRecords.map((category) => [category.name, category.id]));
 
   await prisma.product.createMany({
-    data: products.map(([id, name, subtitle, category, price, oldPrice, color, ink, art, players, duration, age, badge]) => ({
+    data: products.map(([id, name, subtitle, , price, oldPrice, color, ink, art, players, duration, age, badge]) => ({
       id,
       name,
       subtitle,
-      categoryId: categoryIds.get(category)!,
       price,
       oldPrice,
       color,
@@ -101,6 +100,15 @@ async function main() {
       duration,
       age,
       badge,
+    })),
+    skipDuplicates: true,
+  });
+
+  await prisma.productCategory.createMany({
+    data: products.map(([productId, , , category]) => ({
+      productId,
+      categoryId: categoryIds.get(category)!,
+      isPrimary: true,
     })),
     skipDuplicates: true,
   });

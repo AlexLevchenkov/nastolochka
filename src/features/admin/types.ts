@@ -11,7 +11,8 @@ export type AdminSection =
 export type AdminProduct = {
   id: number;
   name: string;
-  category: string;
+  categories: string[];
+  primaryCategory: string | null;
   price: number;
   color: string;
   ink: string;

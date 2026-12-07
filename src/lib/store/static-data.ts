@@ -28,4 +28,4 @@ export const newProductDefaults = {
   players: "2–4",
   duration: "30",
   age: "8+",
-} satisfies Omit<Game, "id" | "name" | "category">;
+} satisfies Omit<Game, "id" | "name" | "categories" | "primaryCategory">;

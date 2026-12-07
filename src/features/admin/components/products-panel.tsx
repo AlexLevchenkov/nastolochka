@@ -2,6 +2,7 @@
 
 import { Icon } from "@components/store/icon";
 import { adminDefaults } from "@store/static-data";
+import { hasCategory } from "@catalog/category-utils";
 import { formatAdminMoney } from "../data";
 import type { AdminProduct } from "../types";
 import { StatusBadge } from "./status-badge";
@@ -38,7 +39,8 @@ export function ProductsPanel({
   const filteredProducts = products.filter(
     (product) =>
       product.name.toLocaleLowerCase("uk-UA").includes(query.toLocaleLowerCase("uk-UA")) &&
-      (category === allCategoriesLabel || product.category === category),
+      (category === allCategoriesLabel ||
+        hasCategory(product.categories, category)),
   );
 
   return (
@@ -83,20 +85,74 @@ export function ProductsPanel({
                 className={`${inputClass} mt-2`}
               />
             </label>
-            <label className="text-sm">
-              Категорія
-              <select
-                value={editing.category}
-                onChange={(event) =>
-                  onSetEditing({ ...editing, category: event.target.value })
-                }
-                className={`${inputClass} mt-2`}
-              >
+            <fieldset className="md:col-span-3">
+              <legend className="text-sm">Категорії</legend>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
                 {categories.map((item) => (
-                  <option key={item}>{item}</option>
+                  <label
+                    key={item}
+                    className="flex min-h-11 items-center gap-2 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      aria-label={`Категорія ${item}`}
+                      checked={editing.categories.includes(item)}
+                      onChange={(event) => {
+                        const nextCategories = event.target.checked
+                          ? [...editing.categories, item]
+                          : editing.categories.filter(
+                              (selected) => selected !== item,
+                            );
+                        const primaryCategory =
+                          editing.primaryCategory &&
+                          nextCategories.includes(editing.primaryCategory)
+                            ? editing.primaryCategory
+                            : null;
+                        onSetEditing({
+                          ...editing,
+                          categories: nextCategories,
+                          primaryCategory,
+                        });
+                      }}
+                      className="h-4 w-4 accent-[#41573f]"
+                    />
+                    {item}
+                  </label>
                 ))}
-              </select>
-            </label>
+                {!categories.length && (
+                  <p className="py-2 text-sm text-[#69755e]">
+                    Додайте категорії у відповідному розділі адмінки.
+                  </p>
+                )}
+              </div>
+            </fieldset>
+            {editing.categories.length > 0 && (
+              <fieldset className="md:col-span-3">
+                <legend className="text-sm">Основна категорія</legend>
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                  {editing.categories.map((item) => (
+                    <label
+                      key={item}
+                      className="flex min-h-11 items-center gap-2 text-sm"
+                    >
+                      <input
+                        type="radio"
+                        required
+                        name={`primary-category-${editing.id}`}
+                        aria-label={`Основна категорія: ${item}`}
+                        value={item}
+                        checked={editing.primaryCategory === item}
+                        onChange={() =>
+                          onSetEditing({ ...editing, primaryCategory: item })
+                        }
+                        className="h-4 w-4 accent-[#41573f]"
+                      />
+                      {item}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
             <button className={`${buttonClass} font-semibold`}>
@@ -144,7 +200,7 @@ export function ProductsPanel({
           <table className="w-full min-w-[650px] text-left text-sm">
             <thead className="border-y border-[#e7eadf] bg-[#f8f9f4] text-[#68745e]">
               <tr>
-                {["Товар", "Артикул", "Категорія", "Ціна", "Видимість", ""].map(
+                {["Товар", "Артикул", "Категорії", "Ціна", "Видимість", ""].map(
                   (heading, index) => (
                     <th
                       key={`${heading}-${index}`}
@@ -180,7 +236,17 @@ export function ProductsPanel({
                   <td className="px-5 py-4 text-[#69755e]">
                     NST-{String(product.id).padStart(3, "0")}
                   </td>
-                  <td className="px-5 py-4">{product.category}</td>
+                  <td className="px-5 py-4">
+                    {product.categories.length
+                      ? product.categories
+                          .map((item) =>
+                            item === product.primaryCategory
+                              ? `${item} (основна)`
+                              : item,
+                          )
+                          .join(", ")
+                      : "Без категорії"}
+                  </td>
                   <td className="whitespace-nowrap px-5 py-4 font-semibold">
                     {formatAdminMoney(product.price)}
                   </td>

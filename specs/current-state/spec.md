@@ -48,7 +48,8 @@ future specs build on an explicit baseline instead of repeating completed work.
 - `PATCH /api/admin/orders/[id]/status` changes an order status.
 - `GET /api/store` returns the store snapshot.
 - `PUT /api/store/products` replaces/saves the provided product list.
-- `POST /api/store/products` creates or updates one product.
+- `POST /api/store/products` creates or updates one product, including its
+  category assignments and primary category.
 - `DELETE /api/store/products/[id]` deletes a product.
 - `PUT /api/store/categories` creates or updates a category.
 - `DELETE /api/store/categories/[name]` deletes an unused category.
@@ -64,7 +65,8 @@ future specs build on an explicit baseline instead of repeating completed work.
 
 The storefront supports:
 
-- Game listing and category filtering.
+- Game listing and category filtering; products appear under every assigned
+  category, while cards and detail pages show the primary category.
 - Search.
 - Maximum price, two-player and sale filters.
 - Cheap, expensive and popular ordering.
@@ -84,8 +86,9 @@ The cart is browser-local under `nastolochka-cart`. It is not stored in PostgreS
 The authenticated admin UI supports:
 
 - Overview metrics derived from persisted orders and their creation dates.
-- Product list, search and category filtering.
-- Product create and edit.
+- Product list, search and category filtering across all product assignments.
+- Product create and edit with multiple optional categories and one explicitly
+  selected primary category when assignments exist.
 - Product delete.
 - Category create and edit.
 - Category delete with protection for categories that contain products.
@@ -122,6 +125,7 @@ The Prisma schema contains:
 
 - `Category`
 - `Product`
+- `ProductCategory`
 - `StoreSettings`
 - `DeliveryOption`
 - `Promotion`
@@ -131,6 +135,9 @@ The Prisma schema contains:
 - `AdminSession`
 
 Relations and fields are defined in `prisma/schema.prisma`.
+Products may have no category assignments; each product with assignments has
+exactly one primary assignment. Category deletion remains blocked while any
+product is assigned to that category.
 
 Schema migrations and initial database seed records are in
 `prisma/migrations/` and `prisma/seed.ts`. Order records retain the delivery
@@ -149,6 +156,8 @@ React component
 
 The public store snapshot contains products, categories, store settings, enabled
 delivery options and active promotions; it does not contain customer orders.
+Product DTOs expose `categories: string[]` and
+`primaryCategory: string | null`; category filters match any assignment.
 Protected admin order APIs provide order details and creation timestamps.
 UI code must not import Prisma or `@prisma/client`. Frequent source areas use
 domain aliases such as `@components/*`, `@catalog/*`, `@admin/*`,
@@ -158,10 +167,13 @@ domain aliases such as `@components/*`, `@catalog/*`, `@admin/*`,
 
 - `StoreSnapshot` contains database-backed products, categories, settings,
   enabled delivery options and active promotions.
+- Products expose every assigned category and an optional primary category.
 - `StoreDatabase` describes browser-to-server operations.
 - `StoreRepository` describes server-side operations.
 - Request DTO types are declared centrally.
 - API requests use runtime guards instead of unstructured `Reflect.get` access.
+- Product API validation requires a primary category among assigned categories,
+  rejects duplicate or unknown categories, and allows an empty assignment list.
 - API failures return `{ error: string }`.
 - Invalid request payloads use status `400`.
 - Server/repository failures use status `500`.
@@ -193,9 +205,10 @@ The project uses:
 
 Focused coverage includes database-backed store snapshots, checkout
 configuration, API validation and authorization, server-side order totals,
-admin order metrics and store loading/error states. Storybook interaction tests
-cover database-backed category presentation, checkout options, admin settings
-and authenticated admin identity.
+admin order metrics, multi-category assignments, primary category selection,
+categoryless products and store loading/error states. Storybook interaction
+tests cover category filtering and presentation, checkout options, admin
+settings and authenticated admin identity.
 
 ## Development rules
 

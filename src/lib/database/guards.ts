@@ -30,13 +30,32 @@ function isNonNegativeInteger(value: unknown): value is number {
   return isFiniteNumber(value) && Number.isInteger(value) && value >= 0;
 }
 
+function hasValidCategoryAssignments(
+  categories: unknown,
+  primaryCategory: unknown,
+): boolean {
+  if (
+    !Array.isArray(categories) ||
+    !categories.every(
+      (category) => isString(category) && category.trim().length > 0,
+    ) ||
+    new Set(categories).size !== categories.length
+  ) {
+    return false;
+  }
+
+  return categories.length === 0
+    ? primaryCategory === null
+    : isString(primaryCategory) && categories.includes(primaryCategory);
+}
+
 function isAdminProduct(value: unknown): value is AdminProduct {
   return (
     isObject(value) &&
     typeof value.id === "number" &&
     Number.isInteger(value.id) &&
     isString(value.name) &&
-    isString(value.category) &&
+    hasValidCategoryAssignments(value.categories, value.primaryCategory) &&
     isFiniteNumber(value.price) &&
     isString(value.color) &&
     isString(value.ink) &&
@@ -51,7 +70,7 @@ function isGame(value: unknown): value is Game {
     Number.isInteger(value.id) &&
     isString(value.name) &&
     isString(value.subtitle) &&
-    isString(value.category) &&
+    hasValidCategoryAssignments(value.categories, value.primaryCategory) &&
     isFiniteNumber(value.price) &&
     (value.oldPrice === undefined || isFiniteNumber(value.oldPrice)) &&
     isString(value.color) &&

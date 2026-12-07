@@ -31,7 +31,9 @@ export function ProductDetail({
         </div>
         <div className="py-6">
           <span className="text-sm text-[#64705c]">
-            {game.category} · Українською мовою
+            {game.primaryCategory
+              ? `${game.primaryCategory} · Українською мовою`
+              : "Українською мовою"}
           </span>
           <h1 className="mt-4 font-serif text-5xl">{game.name}</h1>
           <p className="mt-4 text-lg text-[#62695b]">{game.subtitle}</p>

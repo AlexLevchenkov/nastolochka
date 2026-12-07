@@ -257,7 +257,8 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
     setEditing({
       id: nextId,
       name: "",
-      category: categories[0] ?? "",
+      categories: [],
+      primaryCategory: null,
       ...newProductDefaults,
     });
   }
@@ -614,7 +615,8 @@ function toAdminProduct(game: Game): AdminProduct {
   return {
     id: game.id,
     name: game.name,
-    category: game.category,
+    categories: game.categories,
+    primaryCategory: game.primaryCategory,
     price: game.price,
     color: game.color,
     ink: game.ink,

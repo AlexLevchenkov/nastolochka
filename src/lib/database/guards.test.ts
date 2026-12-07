@@ -20,7 +20,8 @@ const validProduct = {
   id: 15,
   name: "Тестова гра",
   subtitle: "Опис",
-  category: "Класика",
+  categories: ["Класика", "Для двох"],
+  primaryCategory: "Класика",
   price: 990,
   oldPrice: 1200,
   color: "#d7ded1",
@@ -46,6 +47,28 @@ describe("database request guards", () => {
     expect(isSaveProductsRequest({ products: [{ name: "Без даних" }] })).toBe(
       false,
     );
+    expect(
+      isSaveProductsRequest({
+        products: [
+          { ...validProduct, categories: ["Класика", "Класика"] },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isSaveProductsRequest({
+        products: [{ ...validProduct, primaryCategory: "Для дітей" }],
+      }),
+    ).toBe(false);
+    expect(
+      isSaveProductsRequest({
+        products: [{ ...validProduct, primaryCategory: null }],
+      }),
+    ).toBe(false);
+    expect(
+      isSaveProductsRequest({
+        products: [{ ...validProduct, categories: [], primaryCategory: null }],
+      }),
+    ).toBe(true);
   });
 
   it("validates admin product requests", () => {
@@ -54,7 +77,8 @@ describe("database request guards", () => {
         product: {
           id: 15,
           name: "Тестова гра",
-          category: "Класика",
+          categories: ["Класика", "Для двох"],
+          primaryCategory: "Класика",
           price: 990,
           color: "#d7ded1",
           ink: "#284f45",

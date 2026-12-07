@@ -7,7 +7,8 @@ const game: Game = {
   id: 1,
   name: "Каскадія",
   subtitle: "Маленькі рішення. Велика екосистема.",
-  category: "Сімейні",
+  categories: ["Сімейні", "Для двох"],
+  primaryCategory: "Сімейні",
   price: 1890,
   oldPrice: 2100,
   color: "#d7ded1",
@@ -36,7 +37,27 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Сімейні")).toBeInTheDocument();
+    await expect(canvas.queryByText("Для двох")).not.toBeInTheDocument();
+  },
+};
+
+export const CategorylessProduct: Story = {
+  args: {
+    game: {
+      ...game,
+      categories: [],
+      primaryCategory: null,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText("Сімейні")).not.toBeInTheDocument();
+  },
+};
 
 export const AddToCart: Story = {
   play: async ({ args, canvasElement }) => {

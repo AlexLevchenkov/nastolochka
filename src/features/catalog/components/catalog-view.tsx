@@ -2,6 +2,7 @@ import { Icon } from "@components";
 import { allGamesCategory, catalogSettings } from "@store/static-data";
 import type { Category } from "../types";
 import type { Game } from "../types";
+import { hasCategory } from "../category-utils";
 import { GameCard } from "./game-card";
 
 export function CatalogView({
@@ -297,7 +298,9 @@ function FilterPanel({
             <span className="ml-auto text-xs text-[#777b6e]">
               {item.name === catalogSettings.allCategoryName
                 ? allGames.length
-                : allGames.filter((game) => game.category === item.name).length}
+                : allGames.filter((game) =>
+                    hasCategory(game.categories, item.name),
+                  ).length}
             </span>
           </label>
         ))}

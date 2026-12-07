@@ -154,7 +154,11 @@ export function CartView({
                     <GameCover game={game} coverImprint={coverImprint} />
                   </button>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-[#68715f]">{game.category}</p>
+                    {game.primaryCategory && (
+                      <p className="text-xs text-[#68715f]">
+                        {game.primaryCategory}
+                      </p>
+                    )}
                     <button
                       onClick={() => open(game)}
                       className="min-h-11 text-left text-base font-semibold focus-visible:ring-2"

@@ -4,6 +4,7 @@ import {
   isSaveProductRequest,
   isSaveProductsRequest,
 } from "@database/guards";
+import { StoreInvalidInputError } from "@database/store-errors";
 import { storeRepository } from "@database/store-repository";
 import { requireAdmin } from "@lib/auth/admin-auth";
 
@@ -33,7 +34,7 @@ export async function PUT(request: Request) {
             ? error.message
             : "Не вдалося зберегти товари.",
       },
-      { status: 500 },
+      { status: error instanceof StoreInvalidInputError ? 400 : 500 },
     );
   }
 }
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
             ? error.message
             : "Не вдалося зберегти товар.",
       },
-      { status: 500 },
+      { status: error instanceof StoreInvalidInputError ? 400 : 500 },
     );
   }
 }

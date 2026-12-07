@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Icon } from "@components/store/icon";
 import type { IconName } from "@components/store/icon";
 import type { Category } from "@catalog/types";
+import { hasCategory } from "@catalog/category-utils";
 import type { AdminProduct } from "../types";
 
 const categoryIcons: IconName[] = ["grid", "home", "crown", "users", "heart", "sun"];
@@ -118,7 +119,7 @@ export function CategoriesPanel({
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {categories.map((category) => {
           const categoryProducts = products.filter(
-            (product) => product.category === category.name,
+            (product) => hasCategory(product.categories, category.name),
           );
           const representative = categoryProducts[0];
           return (

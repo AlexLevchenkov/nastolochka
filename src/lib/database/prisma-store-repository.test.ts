@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const prismaMock = vi.hoisted(() => ({
   product: {
     findMany: vi.fn(),
+    upsert: vi.fn(),
   },
+  productCategory: {
+    deleteMany: vi.fn(),
+    createMany: vi.fn(),
+  },
+  $transaction: vi.fn(),
   category: {
     findMany: vi.fn(),
     findUnique: vi.fn(),
@@ -40,6 +46,9 @@ import { PrismaStoreRepository } from "./prisma-store-repository";
 describe("PrismaStoreRepository", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    prismaMock.$transaction.mockImplementation((operation) =>
+      operation(prismaMock),
+    );
   });
 
   it("maps Prisma snapshot data to StoreSnapshot", async () => {
@@ -48,7 +57,10 @@ describe("PrismaStoreRepository", () => {
         id: 1,
         name: "Каскадія",
         subtitle: "Опис",
-        category: { name: "Сімейні" },
+        categories: [
+          { category: { name: "Сімейні" }, isPrimary: true },
+          { category: { name: "Для двох" }, isPrimary: false },
+        ],
         price: 1890,
         oldPrice: 2100,
         color: "#d7ded1",
@@ -91,7 +103,8 @@ describe("PrismaStoreRepository", () => {
 
     const snapshot = await new PrismaStoreRepository().getSnapshot();
 
-    expect(snapshot.products[0]?.category).toBe("Сімейні");
+    expect(snapshot.products[0]?.categories).toEqual(["Сімейні", "Для двох"]);
+    expect(snapshot.products[0]?.primaryCategory).toBe("Сімейні");
     expect(snapshot.categories.map((category) => category.name)).toEqual([
       "Сімейні",
     ]);
@@ -100,6 +113,100 @@ describe("PrismaStoreRepository", () => {
     expect(snapshot.promotions[0]?.code).toBe("NASTO10");
     expect(snapshot).not.toHaveProperty("orders");
     expect(prismaMock.customerOrder.findMany).not.toHaveBeenCalled();
+  });
+
+  it("saves product category assignments atomically", async () => {
+    prismaMock.category.findMany.mockResolvedValue([
+      { id: 1, name: "Сімейні" },
+      { id: 2, name: "Для двох" },
+    ]);
+    prismaMock.product.upsert.mockResolvedValue({
+      id: 15,
+      name: "Нова гра",
+      subtitle: "Опис",
+      price: 990,
+      oldPrice: null,
+      color: "#d7ded1",
+      ink: "#284f45",
+      art: "forest",
+      players: "2–4",
+      duration: "30",
+      age: "8+",
+      badge: null,
+    });
+
+    const saved = await new PrismaStoreRepository().saveProduct({
+      id: 15,
+      name: "Нова гра",
+      categories: ["Сімейні", "Для двох"],
+      primaryCategory: "Для двох",
+      price: 990,
+      color: "#d7ded1",
+      ink: "#284f45",
+    });
+
+    expect(saved.categories).toEqual(["Сімейні", "Для двох"]);
+    expect(saved.primaryCategory).toBe("Для двох");
+    expect(prismaMock.$transaction).toHaveBeenCalledOnce();
+    expect(prismaMock.productCategory.deleteMany).toHaveBeenCalledWith({
+      where: { productId: 15 },
+    });
+    expect(prismaMock.productCategory.createMany).toHaveBeenCalledWith({
+      data: [
+        { productId: 15, categoryId: 1, isPrimary: false },
+        { productId: 15, categoryId: 2, isPrimary: true },
+      ],
+    });
+  });
+
+  it("saves a categoryless product without a primary category", async () => {
+    prismaMock.category.findMany.mockResolvedValue([]);
+    prismaMock.product.upsert.mockResolvedValue({
+      id: 15,
+      name: "Нова гра",
+      subtitle: "Додайте опис цієї гри.",
+      price: 990,
+      oldPrice: null,
+      color: "#d7ded1",
+      ink: "#284f45",
+      art: "forest",
+      players: "2–4",
+      duration: "30",
+      age: "8+",
+      badge: null,
+    });
+
+    const saved = await new PrismaStoreRepository().saveProduct({
+      id: 15,
+      name: "Нова гра",
+      categories: [],
+      primaryCategory: null,
+      price: 990,
+      color: "#d7ded1",
+      ink: "#284f45",
+    });
+
+    expect(saved.categories).toEqual([]);
+    expect(saved.primaryCategory).toBeNull();
+    expect(prismaMock.productCategory.createMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects unknown categories before writing a product", async () => {
+    prismaMock.category.findMany.mockResolvedValue([]);
+
+    await expect(
+      new PrismaStoreRepository().saveProduct({
+        id: 15,
+        name: "Нова гра",
+        categories: ["Невідома"],
+        primaryCategory: "Невідома",
+        price: 990,
+        color: "#d7ded1",
+        ink: "#284f45",
+      }),
+    ).rejects.toThrow('Категорію "Невідома" не знайдено.');
+    expect(prismaMock.$transaction).toHaveBeenCalledOnce();
+    expect(prismaMock.product.upsert).not.toHaveBeenCalled();
   });
 
   it("loads disabled checkout configuration for admin management", async () => {
@@ -224,12 +331,16 @@ describe("PrismaStoreRepository", () => {
     prismaMock.category.findUnique.mockResolvedValue({
       id: 1,
       name: "Сімейні",
-      _count: { products: 3 },
+      _count: { productCategories: 3 },
     });
 
     await expect(
       new PrismaStoreRepository().deleteCategory("Сімейні"),
     ).rejects.toThrow("Неможливо видалити категорію");
+    expect(prismaMock.category.findUnique).toHaveBeenCalledWith({
+      where: { name: "Сімейні" },
+      include: { _count: { select: { productCategories: true } } },
+    });
     expect(prismaMock.category.delete).not.toHaveBeenCalled();
   });
 
@@ -237,7 +348,7 @@ describe("PrismaStoreRepository", () => {
     prismaMock.category.findUnique.mockResolvedValue({
       id: 1,
       name: "Сімейні",
-      _count: { products: 0 },
+      _count: { productCategories: 0 },
     });
 
     await new PrismaStoreRepository().deleteCategory("Сімейні");
@@ -245,5 +356,40 @@ describe("PrismaStoreRepository", () => {
     expect(prismaMock.category.delete).toHaveBeenCalledWith({
       where: { id: 1 },
     });
+  });
+
+  it("renames a category without changing its product assignments", async () => {
+    prismaMock.category.findUnique.mockResolvedValue({
+      id: 1,
+      name: "Сімейні",
+    });
+    prismaMock.category.update.mockResolvedValue({
+      id: 1,
+      name: "Для родини",
+      icon: "home",
+      detail: "Час разом",
+      color: "#d7ded1",
+    });
+
+    await new PrismaStoreRepository().saveCategory(
+      {
+        name: "Для родини",
+        icon: "home",
+        detail: "Час разом",
+        color: "#d7ded1",
+      },
+      "Сімейні",
+    );
+
+    expect(prismaMock.category.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: {
+        name: "Для родини",
+        icon: "home",
+        detail: "Час разом",
+        color: "#d7ded1",
+      },
+    });
+    expect(prismaMock.productCategory.deleteMany).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
 import { Icon } from "@components/store/icon";
+import { hasCategory } from "@catalog/category-utils";
 import { formatAdminMoney } from "../data";
 import type { OrderMetrics } from "../data";
 import type { AdminOrder, AdminProduct } from "../types";
@@ -15,6 +16,10 @@ export function OverviewPanel({
   metrics: OrderMetrics;
 }) {
   const newOrders = orders.filter((order) => order.status === "Нове").length;
+  const totalCategoryAssignments = products.reduce(
+    (total, product) => total + product.categories.length,
+    0,
+  );
   const metricCards = [
     ["Сума замовлень", formatAdminMoney(metrics.totalAmount), "bag", `${orders.length} замовлень у базі`],
     ["Замовлення", String(orders.length), "clock", `${newOrders} нових`],
@@ -86,15 +91,15 @@ export function OverviewPanel({
         <section className="min-w-0 rounded-2xl border border-[#e0e4d8] bg-white p-6">
           <h2 className="font-semibold">Категорії магазину</h2>
           <p className="mt-2 text-sm text-[#69755e]">
-            Розподіл товарів у каталозі
+            Розподіл призначень товарів у каталозі
           </p>
           <div className="mt-6 space-y-5">
             {categories.map((category, index) => {
               const count = products.filter(
-                (product) => product.category === category,
+                (product) => hasCategory(product.categories, category),
               ).length;
-              const percent = products.length
-                ? Math.round((count / products.length) * 100)
+              const percent = totalCategoryAssignments
+                ? Math.round((count / totalCategoryAssignments) * 100)
                 : 0;
               return (
                 <div key={category}>

@@ -53,7 +53,11 @@ export function GameCard({
       </div>
       <div className="pt-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-[#677064]">{game.category}</span>
+          {game.primaryCategory && (
+            <span className="text-xs text-[#677064]">
+              {game.primaryCategory}
+            </span>
+          )}
           <span className="flex items-center gap-1 text-xs text-[#41644c]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#628369]" />
             В наявності

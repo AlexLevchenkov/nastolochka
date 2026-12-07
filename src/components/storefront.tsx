@@ -5,6 +5,7 @@ import { DatabaseErrorState, DatabaseLoadingState, StoreFooter, StoreHeader } fr
 import { CartView } from "@cart";
 import { CatalogView, ProductDetail, StoreHero } from "@catalog";
 import { includesTwoPlayers } from "@catalog";
+import { hasCategory } from "@catalog/category-utils";
 import type { CartItems, Game } from "@catalog";
 import type { StoreView } from "@/features/store/types";
 import { catalogSettings } from "@store/static-data";
@@ -144,7 +145,7 @@ export function Storefront() {
         .filter(
           (game) =>
             (category === catalogSettings.allCategoryName ||
-              game.category === category) &&
+              hasCategory(game.categories, category)) &&
             game.name.toLocaleLowerCase("uk-UA").includes(query.toLocaleLowerCase("uk-UA")) &&
             game.price <= maxPrice &&
             (!sale || game.oldPrice !== undefined) &&

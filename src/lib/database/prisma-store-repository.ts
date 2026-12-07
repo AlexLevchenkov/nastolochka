@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Prisma } from "@prisma/client";
 import type { AdminProduct } from "@admin/types";
 import type { Category, Game } from "@catalog/types";
 import type {
@@ -11,7 +12,10 @@ import type {
 } from "@store/types";
 import { newProductDefaults } from "@store/static-data";
 import { prisma } from "@prisma-lib/client";
-import { StoreEntityNotFoundError } from "./store-errors";
+import {
+  StoreEntityNotFoundError,
+  StoreInvalidInputError,
+} from "./store-errors";
 import type { StoreRepository, StoreSnapshot } from "./types";
 
 const categoryIcons = ["grid", "home", "crown", "users", "heart", "sun"] as const;
@@ -65,7 +69,12 @@ export class PrismaStoreRepository implements StoreRepository {
   async getSnapshot(): Promise<StoreSnapshot> {
     const [products, categories, settings, deliveryOptions, promotions] = await Promise.all([
       prisma.product.findMany({
-        include: { category: true },
+        include: {
+          categories: {
+            include: { category: true },
+            orderBy: { categoryId: "asc" },
+          },
+        },
         orderBy: { id: "asc" },
       }),
       prisma.category.findMany({ orderBy: { id: "asc" } }),
@@ -89,7 +98,10 @@ export class PrismaStoreRepository implements StoreRepository {
         id: product.id,
         name: product.name,
         subtitle: product.subtitle,
-        category: product.category.name,
+        categories: product.categories.map((assignment) => assignment.category.name),
+        primaryCategory:
+          product.categories.find((assignment) => assignment.isPrimary)?.category
+            .name ?? null,
         price: product.price,
         oldPrice: product.oldPrice ?? undefined,
         color: product.color,
@@ -211,50 +223,25 @@ export class PrismaStoreRepository implements StoreRepository {
   }
 
   async saveProduct(product: AdminProduct): Promise<Game> {
-    const category = await prisma.category.findUnique({
-      where: { name: product.category },
-    });
-    if (!category) {
-      throw new Error(`Category "${product.category}" does not exist.`);
-    }
-
-    const saved = await prisma.product.upsert({
-      where: { id: product.id },
-      update: {
+    return this.persistProduct(
+      { ...newProductDefaults, ...product },
+      {
         name: product.name,
-        categoryId: category.id,
         price: product.price,
         color: product.color,
         ink: product.ink,
         badge: product.badge,
       },
-      create: {
+      {
         ...newProductDefaults,
         id: product.id,
         name: product.name,
-        categoryId: category.id,
         price: product.price,
         color: product.color,
         ink: product.ink,
         badge: product.badge,
       },
-    });
-
-    return {
-      id: saved.id,
-      name: saved.name,
-      subtitle: saved.subtitle,
-      category: product.category,
-      price: saved.price,
-      oldPrice: saved.oldPrice ?? undefined,
-      color: saved.color,
-      ink: saved.ink,
-      art: isGameArt(saved.art) ? saved.art : "forest",
-      players: saved.players,
-      duration: saved.duration,
-      age: saved.age,
-      badge: saved.badge ?? undefined,
-    };
+    );
   }
 
   async deleteProduct(id: number): Promise<void> {
@@ -296,12 +283,12 @@ export class PrismaStoreRepository implements StoreRepository {
   async deleteCategory(name: string): Promise<void> {
     const category = await prisma.category.findUnique({
       where: { name },
-      include: { _count: { select: { products: true } } },
+      include: { _count: { select: { productCategories: true } } },
     });
     if (!category) {
       throw new Error(`Категорію "${name}" не знайдено.`);
     }
-    if (category._count.products > 0) {
+    if (category._count.productCategories > 0) {
       throw new Error(
         `Неможливо видалити категорію "${name}": спочатку перемістіть або видаліть її товари.`,
       );
@@ -310,26 +297,11 @@ export class PrismaStoreRepository implements StoreRepository {
   }
 
   private async upsertProduct(product: Game) {
-    let category = await prisma.category.findUnique({
-      where: { name: product.category },
-    });
-    if (!category) {
-      category = await prisma.category.create({
-        data: {
-          name: product.category,
-          icon: "grid",
-          detail: "Ігри цієї категорії",
-          color: product.color,
-        },
-      });
-    }
-
-    return prisma.product.upsert({
-      where: { id: product.id },
-      update: {
+    return this.persistProduct(
+      product,
+      {
         name: product.name,
         subtitle: product.subtitle,
-        categoryId: category.id,
         price: product.price,
         oldPrice: product.oldPrice,
         color: product.color,
@@ -340,11 +312,10 @@ export class PrismaStoreRepository implements StoreRepository {
         age: product.age,
         badge: product.badge,
       },
-      create: {
+      {
         id: product.id,
         name: product.name,
         subtitle: product.subtitle,
-        categoryId: category.id,
         price: product.price,
         oldPrice: product.oldPrice,
         color: product.color,
@@ -355,6 +326,95 @@ export class PrismaStoreRepository implements StoreRepository {
         age: product.age,
         badge: product.badge,
       },
+    );
+  }
+
+  private async resolveProductCategories(
+    transaction: Prisma.TransactionClient,
+    names: string[],
+    primaryCategory: string | null,
+  ) {
+    if (
+      new Set(names).size !== names.length ||
+      (names.length === 0
+        ? primaryCategory !== null
+        : primaryCategory === null || !names.includes(primaryCategory))
+    ) {
+      throw new StoreInvalidInputError(
+        "Оберіть одну основну категорію серед призначених товару.",
+      );
+    }
+
+    if (names.length === 0) {
+      return [];
+    }
+
+    const found = await transaction.category.findMany({
+      where: { name: { in: names } },
     });
+    const byName = new Map(found.map((category) => [category.name, category]));
+    const missing = names.find((name) => !byName.has(name));
+    if (missing) {
+      throw new StoreInvalidInputError(`Категорію "${missing}" не знайдено.`);
+    }
+
+    return names.map((name) => {
+      const category = byName.get(name);
+      if (!category) {
+        throw new StoreInvalidInputError(`Категорію "${name}" не знайдено.`);
+      }
+      return category;
+    });
+  }
+
+  private async persistProduct(
+    product: Game,
+    update: Prisma.ProductUpdateInput,
+    create: Prisma.ProductUncheckedCreateInput,
+  ): Promise<Game> {
+    const saved = await prisma.$transaction(async (transaction) => {
+      const categories = await this.resolveProductCategories(
+        transaction,
+        product.categories,
+        product.primaryCategory,
+      );
+      const savedProduct = await transaction.product.upsert({
+        where: { id: product.id },
+        update,
+        create,
+      });
+
+      await transaction.productCategory.deleteMany({
+        where: { productId: savedProduct.id },
+      });
+      if (categories.length > 0) {
+        await transaction.productCategory.createMany({
+          data: categories.map((category) => ({
+            productId: savedProduct.id,
+            categoryId: category.id,
+            isPrimary: category.name === product.primaryCategory,
+          })),
+        });
+      }
+
+      return savedProduct;
+    });
+
+    return {
+      id: saved.id,
+      name: saved.name,
+      subtitle: saved.subtitle,
+      categories: product.categories,
+      primaryCategory: product.primaryCategory,
+      price: saved.price,
+      oldPrice: saved.oldPrice ?? undefined,
+      color: saved.color,
+      ink: saved.ink,
+      art: isGameArt(saved.art) ? saved.art : "forest",
+      players: saved.players,
+      duration: saved.duration,
+      age: saved.age,
+      badge: saved.badge ?? undefined,
+    };
   }
 }
