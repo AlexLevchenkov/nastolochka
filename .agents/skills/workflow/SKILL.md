@@ -33,6 +33,19 @@ Stop and ask instead of inventing requirements for a high-impact decision.
   recommend the simpler safer alternative.
 - Surface blockers explicitly.
 
+## Task queue
+
+- When the user specifies a task, do that task instead of selecting from
+  `Task.md`.
+- When no different task is specified, take exactly one next unfinished task
+  from the root `Task.md`, following its listed order.
+- For prompts such as "continue" or "keep working", inspect Git history and the
+  current worktree to determine which `Task.md` items are already complete, then
+  implement only the next unfinished item.
+- Stop after completing one queued task. Do not start the next item until the
+  user prompts again.
+- If task order or completion status is unclear, ask the user before choosing.
+
 ## Completion
 
 - Read the approved feature spec end to end and verify every acceptance criterion
