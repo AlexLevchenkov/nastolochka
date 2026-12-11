@@ -1,4 +1,5 @@
 import type { IconName } from "@components/store/icon";
+import type { Game } from "@catalog/types";
 
 export type AdminSection =
   | "overview"
@@ -8,17 +9,7 @@ export type AdminSection =
   | "settings"
   | "administrators";
 
-export type AdminProduct = {
-  id: number;
-  name: string;
-  categories: string[];
-  primaryCategory: string | null;
-  price: number;
-  color: string;
-  ink: string;
-  badge?: string;
-  isPublished: boolean;
-};
+export type AdminProduct = Game & { isPublished: boolean };
 
 export type OrderStatus = "Нове" | "В обробці" | "Відправлено" | "Виконано";
 

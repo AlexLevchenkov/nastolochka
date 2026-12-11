@@ -13,7 +13,8 @@ const game = {
   color: "#d7ded1",
   ink: "#284f45",
   art: "forest" as const,
-  players: "1–4",
+  minPlayers: 1,
+  maxPlayers: 4,
   duration: "30–45",
   age: "10+",
 };

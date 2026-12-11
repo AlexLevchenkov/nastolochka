@@ -11,7 +11,8 @@ export type Game = {
   color: string;
   ink: string;
   art: GameArt;
-  players: string;
+  minPlayers: number;
+  maxPlayers: number;
   duration: string;
   age: string;
   badge?: string;

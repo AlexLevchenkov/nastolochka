@@ -3,8 +3,13 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { DatabaseErrorState, DatabaseLoadingState, StoreFooter, StoreHeader } from "@components";
 import { CartView } from "@cart";
-import { CatalogView, ProductDetail, StoreHero } from "@catalog";
-import { includesTwoPlayers } from "@catalog";
+import {
+  CatalogView,
+  ProductDetail,
+  StoreHero,
+  getSupportedPlayerCounts,
+  supportsPlayerCount,
+} from "@catalog";
 import { hasCategory } from "@catalog/category-utils";
 import type { CartItems, Game } from "@catalog";
 import type { StoreView } from "@/features/store/types";
@@ -75,10 +80,11 @@ export function Storefront() {
   const [view, setView] = useState<StoreView>("shop");
   const [category, setCategory] = useState(catalogSettings.allCategoryName);
   const [query, setQuery] = useState("");
-  const [maxPrice, setMaxPrice] = useState<number>(
-    catalogSettings.defaultMaximumPrice,
-  );
-  const [players, setPlayers] = useState(false);
+  const [priceRange, setPriceRange] = useState<{
+    min: number;
+    max: number | null;
+  }>({ min: 0, max: null });
+  const [playerCount, setPlayerCount] = useState<number | null>(null);
   const [sale, setSale] = useState(false);
   const [sort, setSort] = useState("popular");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -100,6 +106,10 @@ export function Storefront() {
 
   const count = games.reduce((sum, game) => sum + (cart[game.id] ?? 0), 0);
   const selected = games.find((game) => game.id === selectedId);
+  const priceCeiling = Math.max(0, ...games.map((game) => game.price));
+  const maxPrice = Math.min(priceRange.max ?? priceCeiling, priceCeiling);
+  const minPrice = Math.min(priceRange.min, maxPrice);
+  const playerCounts = useMemo(() => getSupportedPlayerCounts(games), [games]);
 
 
   function saveCart(next: CartItems) {
@@ -133,9 +143,9 @@ export function Storefront() {
 
   function resetFilters() {
     setCategory(catalogSettings.allCategoryName);
-    setMaxPrice(catalogSettings.defaultMaximumPrice);
+    setPriceRange({ min: 0, max: null });
     setSale(false);
-    setPlayers(false);
+    setPlayerCount(null);
     setQuery("");
   }
 
@@ -147,9 +157,15 @@ export function Storefront() {
             (category === catalogSettings.allCategoryName ||
               hasCategory(game.categories, category)) &&
             game.name.toLocaleLowerCase("uk-UA").includes(query.toLocaleLowerCase("uk-UA")) &&
+            game.price >= minPrice &&
             game.price <= maxPrice &&
             (!sale || game.oldPrice !== undefined) &&
-            (!players || includesTwoPlayers(game.players)) &&
+            (playerCount === null ||
+              supportsPlayerCount(
+                game.minPlayers,
+                game.maxPlayers,
+                playerCount,
+              )) &&
             (view !== "favorites" || likes.includes(game.id)),
         )
         .sort((first, second) =>
@@ -157,9 +173,20 @@ export function Storefront() {
             ? first.price - second.price
             : sort === "expensive"
               ? second.price - first.price
-              : first.id - second.id,
+              : 0,
         ),
-    [games, category, query, maxPrice, sale, players, sort, view, likes],
+    [
+      games,
+      category,
+      query,
+      minPrice,
+      maxPrice,
+      sale,
+      playerCount,
+      sort,
+      view,
+      likes,
+    ],
   );
 
   function openGame(game: Game) {
@@ -252,16 +279,19 @@ export function Storefront() {
             view={view}
             category={category}
             sale={sale}
-            players={players}
+            playerCount={playerCount}
+            playerCounts={playerCounts}
+            minPrice={minPrice}
             maxPrice={maxPrice}
+            priceCeiling={priceCeiling}
             sort={sort}
             filtersOpen={filtersOpen}
             likedIds={likes}
             onChooseCategory={chooseCategory}
             onSetCategory={setCategory}
             onSetSale={setSale}
-            onSetPlayers={setPlayers}
-            onSetMaxPrice={setMaxPrice}
+            onSetPlayerCount={setPlayerCount}
+            onSetPriceRange={(min, max) => setPriceRange({ min, max })}
             onSetSort={setSort}
             onToggleFilters={() => setFiltersOpen((open) => !open)}
             onReset={resetFilters}

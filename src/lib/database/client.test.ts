@@ -47,7 +47,8 @@ describe("storeDatabase", () => {
           color: "#d7ded1",
           ink: "#284f45",
           art: "forest",
-          players: "2–4",
+          minPlayers: 2,
+          maxPlayers: 4,
           duration: "30",
           age: "8+",
         }),
@@ -61,9 +62,15 @@ describe("storeDatabase", () => {
       name: "Нова гра",
       categories: ["Сімейні", "Для двох"],
       primaryCategory: "Сімейні",
+      subtitle: "Опис",
       price: 990,
       color: "#d7ded1",
       ink: "#284f45",
+      art: "forest",
+      minPlayers: 2,
+      maxPlayers: 4,
+      duration: "30",
+      age: "8+",
       isPublished: false,
     });
     expect(product.id).toBe(15);
@@ -87,6 +94,26 @@ describe("storeDatabase", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/admin/products",
       { cache: "no-store" },
+    );
+  });
+
+  it("sends a bulk publication update to the protected admin endpoint", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await storeDatabase.updateProductPublication([1, 2], false);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/admin/products",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ ids: [1, 2], isPublished: false }),
+      }),
     );
   });
 

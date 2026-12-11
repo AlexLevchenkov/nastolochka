@@ -32,6 +32,10 @@ export interface StoreDatabase {
   getCheckoutConfiguration(): Promise<CheckoutConfiguration>;
   saveProducts(products: Game[]): Promise<Game[]>;
   saveProduct(product: AdminProduct): Promise<Game>;
+  updateProductPublication(
+    ids: number[],
+    isPublished: boolean,
+  ): Promise<void>;
   deleteProduct(id: number): Promise<void>;
   saveCategory(category: Category, originalName?: string): Promise<Category>;
   deleteCategory(name: string): Promise<void>;
@@ -48,6 +52,10 @@ export interface StoreRepository {
   saveProducts(products: Game[]): Promise<Game[]>;
   saveSettings(settings: StoreSettings): Promise<StoreSettings>;
   saveProduct(product: AdminProduct): Promise<Game>;
+  updateProductPublication(
+    ids: number[],
+    isPublished: boolean,
+  ): Promise<void>;
   deleteProduct(id: number): Promise<void>;
   saveCategory(category: Category, originalName?: string): Promise<Category>;
   deleteCategory(name: string): Promise<void>;
@@ -62,6 +70,11 @@ export type SaveProductsRequest = {
 
 export type SaveProductRequest = {
   product: AdminProduct;
+};
+
+export type UpdateProductPublicationRequest = {
+  ids: number[];
+  isPublished: boolean;
 };
 
 export type SaveCategoryRequest = {

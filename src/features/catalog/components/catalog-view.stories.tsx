@@ -14,7 +14,8 @@ const games: Game[] = [
     color: "#d7ded1",
     ink: "#284f45",
     art: "forest",
-    players: "1–4",
+    minPlayers: 1,
+    maxPlayers: 4,
     duration: "30–45",
     age: "10+",
   },
@@ -28,7 +29,8 @@ const games: Game[] = [
     color: "#b5b1d5",
     ink: "#454064",
     art: "moon",
-    players: "3–8",
+    minPlayers: 3,
+    maxPlayers: 8,
     duration: "30",
     age: "8+",
   },
@@ -52,16 +54,19 @@ const meta = {
     view: "categories",
     category: "Усі ігри",
     sale: false,
-    players: false,
+    playerCount: null,
+    playerCounts: [1, 2, 3, 4, 5, 6, 7, 8],
+    minPrice: 0,
     maxPrice: 3000,
+    priceCeiling: 5000,
     sort: "popular",
     filtersOpen: false,
     likedIds: [],
     onChooseCategory: fn(),
     onSetCategory: fn(),
     onSetSale: fn(),
-    onSetPlayers: fn(),
-    onSetMaxPrice: fn(),
+    onSetPlayerCount: fn(),
+    onSetPriceRange: fn(),
     onSetSort: fn(),
     onToggleFilters: fn(),
     onReset: fn(),
@@ -133,5 +138,30 @@ export const CountsAllCategoryAssignments: Story = {
       canvas.getAllByText("2", { exact: true }).length,
     ).toBeGreaterThanOrEqual(2);
     await expect(canvas.getByText("1", { exact: true })).toBeInTheDocument();
+  },
+};
+
+export const SelectsSupportedPlayerCount: Story = {
+  args: {
+    view: "shop",
+    allGames: games,
+    games: [games[0]!],
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("checkbox", { name: "Для 2 гравців" }),
+    );
+    await expect(args.onSetPlayerCount).toHaveBeenCalledWith(2);
+  },
+};
+
+export const ExplainsPopularityOrdering: Story = {
+  args: { view: "shop" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("option", { name: "За популярністю (замовлено)" }),
+    ).toBeInTheDocument();
   },
 };

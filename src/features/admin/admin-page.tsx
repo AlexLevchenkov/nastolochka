@@ -81,6 +81,9 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
   const [category, setCategory] = useState<string>(
     adminDefaults.allCategoriesLabel,
   );
+  const [productPublicationFilter, setProductPublicationFilter] = useState<
+    "all" | "published" | "unpublished"
+  >("all");
   const [status, setStatus] = useState("Усі статуси");
   const [editing, setEditing] = useState<AdminProduct | null>(null);
   const [message, setMessage] = useState("");
@@ -347,6 +350,28 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
           ? saveError.message
           : "Не вдалося зберегти товар.",
       );
+    }
+  }
+
+  async function updateProductPublication(
+    ids: number[],
+    isPublished: boolean,
+  ): Promise<boolean> {
+    try {
+      await storeDatabase.updateProductPublication(ids, isPublished);
+      await Promise.all([loadAdminProducts(), refresh()]);
+      setError("");
+      setMessage(
+        `${ids.length} товарів ${isPublished ? "опубліковано" : "знято з публікації"}.`,
+      );
+      return true;
+    } catch (publicationError) {
+      setError(
+        publicationError instanceof Error
+          ? publicationError.message
+          : "Не вдалося змінити статус вибраних товарів.",
+      );
+      return false;
     }
   }
 
@@ -626,12 +651,15 @@ export function AdminPage({ adminUser }: { adminUser: AdminIdentity }) {
               categories={categories}
               query={query}
               category={category}
+              publicationFilter={productPublicationFilter}
               editing={editing}
               onSetQuery={setQuery}
               onSetCategory={setCategory}
+              onSetPublicationFilter={setProductPublicationFilter}
               onSetEditing={setEditing}
               onSave={saveProduct}
               onDelete={deleteProduct}
+              onBulkPublicationChange={updateProductPublication}
             />
           )}
 

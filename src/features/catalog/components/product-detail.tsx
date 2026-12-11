@@ -1,5 +1,5 @@
 import { Icon } from "@components/store/icon";
-import { formatMoney } from "../format";
+import { formatMoney, formatPlayerRange } from "../format";
 import type { Game } from "../types";
 import { GameCover } from "./game-cover";
 
@@ -39,7 +39,7 @@ export function ProductDetail({
           <p className="mt-4 text-lg text-[#62695b]">{game.subtitle}</p>
           <div className="my-7 flex gap-8 border-y border-[#dddfd3] py-5">
             {[
-              [game.players, "гравців"],
+              [formatPlayerRange(game.minPlayers, game.maxPlayers), "гравців"],
               [game.duration, "хвилин"],
               [game.age, "вік"],
             ].map(([value, label]) => (

@@ -12,6 +12,7 @@ import type {
   SaveProductsRequest,
   SavePromotionRequest,
   SaveSettingsRequest,
+  UpdateProductPublicationRequest,
 } from "./types";
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -28,6 +29,10 @@ function isFiniteNumber(value: unknown): value is number {
 
 function isNonNegativeInteger(value: unknown): value is number {
   return isFiniteNumber(value) && Number.isInteger(value) && value >= 0;
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return isFiniteNumber(value) && Number.isInteger(value) && value > 0;
 }
 
 function hasValidCategoryAssignments(
@@ -52,15 +57,8 @@ function hasValidCategoryAssignments(
 function isAdminProduct(value: unknown): value is AdminProduct {
   return (
     isObject(value) &&
-    typeof value.id === "number" &&
-    Number.isInteger(value.id) &&
-    isString(value.name) &&
-    hasValidCategoryAssignments(value.categories, value.primaryCategory) &&
-    isFiniteNumber(value.price) &&
-    isString(value.color) &&
-    isString(value.ink) &&
-    (value.badge === undefined || isString(value.badge)) &&
-    typeof value.isPublished === "boolean"
+    typeof value.isPublished === "boolean" &&
+    isGame(value)
   );
 }
 
@@ -72,12 +70,14 @@ function isGame(value: unknown): value is Game {
     isString(value.name) &&
     isString(value.subtitle) &&
     hasValidCategoryAssignments(value.categories, value.primaryCategory) &&
-    isFiniteNumber(value.price) &&
-    (value.oldPrice === undefined || isFiniteNumber(value.oldPrice)) &&
+    isPositiveInteger(value.price) &&
+    (value.oldPrice === undefined || isPositiveInteger(value.oldPrice)) &&
     isString(value.color) &&
     isString(value.ink) &&
     ["bird", "desert", "moon", "forest"].includes(String(value.art)) &&
-    isString(value.players) &&
+    isPositiveInteger(value.minPlayers) &&
+    isPositiveInteger(value.maxPlayers) &&
+    value.minPlayers <= value.maxPlayers &&
     isString(value.duration) &&
     isString(value.age) &&
     (value.badge === undefined || isString(value.badge))
@@ -146,6 +146,19 @@ export function isSaveProductRequest(
   value: unknown,
 ): value is SaveProductRequest {
   return isObject(value) && isAdminProduct(value.product);
+}
+
+export function isUpdateProductPublicationRequest(
+  value: unknown,
+): value is UpdateProductPublicationRequest {
+  return (
+    isObject(value) &&
+    Array.isArray(value.ids) &&
+    value.ids.length > 0 &&
+    value.ids.every(isPositiveInteger) &&
+    new Set(value.ids).size === value.ids.length &&
+    typeof value.isPublished === "boolean"
+  );
 }
 
 export function isSaveCategoryRequest(

@@ -7,6 +7,7 @@ import {
   isSaveProductsRequest,
   isSavePromotionRequest,
   isSaveSettingsRequest,
+  isUpdateProductPublicationRequest,
 } from "./guards";
 
 const validCategory = {
@@ -27,7 +28,8 @@ const validProduct = {
   color: "#d7ded1",
   ink: "#284f45",
   art: "forest",
-  players: "2–4",
+  minPlayers: 2,
+  maxPlayers: 4,
   duration: "30",
   age: "8+",
   badge: "Новинка",
@@ -75,32 +77,49 @@ describe("database request guards", () => {
   it("validates admin product requests", () => {
     expect(
       isSaveProductRequest({
-        product: {
-          id: 15,
-          name: "Тестова гра",
-          categories: ["Класика", "Для двох"],
-          primaryCategory: "Класика",
-          price: 990,
-          color: "#d7ded1",
-          ink: "#284f45",
-          isPublished: false,
-        },
+        product: { ...validProduct, isPublished: false },
       }),
     ).toBe(true);
     expect(
       isSaveProductRequest({
         product: {
-          id: 15,
-          name: "Тестова гра",
+          ...validProduct,
           categories: [],
           primaryCategory: null,
-          price: 990,
-          color: "#d7ded1",
-          ink: "#284f45",
+          minPlayers: 8,
+          maxPlayers: 2,
+          isPublished: false,
         },
       }),
     ).toBe(false);
     expect(isSaveProductRequest({ product: { id: "15" } })).toBe(false);
+  });
+
+  it("validates bulk publication selections", () => {
+    expect(
+      isUpdateProductPublicationRequest({
+        ids: [1, 2],
+        isPublished: true,
+      }),
+    ).toBe(true);
+    expect(
+      isUpdateProductPublicationRequest({
+        ids: [1, 1],
+        isPublished: true,
+      }),
+    ).toBe(false);
+    expect(
+      isUpdateProductPublicationRequest({
+        ids: [],
+        isPublished: false,
+      }),
+    ).toBe(false);
+    expect(
+      isUpdateProductPublicationRequest({
+        ids: [1],
+        isPublished: "true",
+      }),
+    ).toBe(false);
   });
 
   it("validates category names, icons and original names", () => {

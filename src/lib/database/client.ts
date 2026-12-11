@@ -67,6 +67,19 @@ export const storeDatabase: StoreDatabase = {
     );
   },
 
+  async updateProductPublication(
+    ids: number[],
+    isPublished: boolean,
+  ): Promise<void> {
+    await readJson<{ success: true }>(
+      await fetch("/api/admin/products", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, isPublished }),
+      }),
+    );
+  },
+
   async deleteProduct(id: number): Promise<void> {
     await readJson<{ success: true }>(
       await fetch(`/api/store/products/${id}`, { method: "DELETE" }),

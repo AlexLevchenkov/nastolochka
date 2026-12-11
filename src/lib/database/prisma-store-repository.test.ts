@@ -4,6 +4,7 @@ const prismaMock = vi.hoisted(() => ({
   product: {
     findMany: vi.fn(),
     upsert: vi.fn(),
+    updateMany: vi.fn(),
   },
   productCategory: {
     deleteMany: vi.fn(),
@@ -19,6 +20,9 @@ const prismaMock = vi.hoisted(() => ({
   },
   customerOrder: {
     findMany: vi.fn(),
+  },
+  customerOrderItem: {
+    groupBy: vi.fn(),
   },
   deliveryOption: {
     findMany: vi.fn(),
@@ -49,6 +53,7 @@ describe("PrismaStoreRepository", () => {
     prismaMock.$transaction.mockImplementation((operation) =>
       operation(prismaMock),
     );
+    prismaMock.customerOrderItem.groupBy.mockResolvedValue([]);
   });
 
   it("maps Prisma snapshot data to StoreSnapshot", async () => {
@@ -66,7 +71,8 @@ describe("PrismaStoreRepository", () => {
         color: "#d7ded1",
         ink: "#284f45",
         art: "forest",
-        players: "1–4",
+        minPlayers: 1,
+        maxPlayers: 4,
         duration: "30–45",
         age: "10+",
         badge: "Хіт",
@@ -114,9 +120,85 @@ describe("PrismaStoreRepository", () => {
     expect(snapshot.promotions[0]?.code).toBe("NASTO10");
     expect(snapshot).not.toHaveProperty("orders");
     expect(prismaMock.customerOrder.findMany).not.toHaveBeenCalled();
+    expect(prismaMock.customerOrderItem.groupBy).toHaveBeenCalledWith({
+      by: ["productId"],
+      _sum: { quantity: true },
+    });
     expect(prismaMock.product.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { isPublished: true } }),
     );
+  });
+
+  it("orders the public catalog by ordered quantity with an id tie-breaker", async () => {
+    prismaMock.product.findMany.mockResolvedValue([
+      {
+        id: 1,
+        name: "Перша",
+        categories: [],
+        price: 100,
+        oldPrice: null,
+        subtitle: "Опис",
+        color: "#d7ded1",
+        ink: "#284f45",
+        art: "forest",
+        minPlayers: 2,
+        maxPlayers: 4,
+        duration: "30",
+        age: "8+",
+        badge: null,
+      },
+      {
+        id: 2,
+        name: "Друга",
+        categories: [],
+        price: 200,
+        oldPrice: null,
+        subtitle: "Опис",
+        color: "#d7ded1",
+        ink: "#284f45",
+        art: "forest",
+        minPlayers: 2,
+        maxPlayers: 4,
+        duration: "30",
+        age: "8+",
+        badge: null,
+      },
+      {
+        id: 3,
+        name: "Третя",
+        categories: [],
+        price: 300,
+        oldPrice: null,
+        subtitle: "Опис",
+        color: "#d7ded1",
+        ink: "#284f45",
+        art: "forest",
+        minPlayers: 2,
+        maxPlayers: 4,
+        duration: "30",
+        age: "8+",
+        badge: null,
+      },
+    ]);
+    prismaMock.category.findMany.mockResolvedValue([]);
+    prismaMock.storeSettings.findUnique.mockResolvedValue({
+      storeName: "Nastolochka",
+      slogan: "Місце гри",
+      contactEmail: "hello@example.com",
+      coverImprint: "woodland",
+      sampleProductDescription: "Опис магазину",
+    });
+    prismaMock.deliveryOption.findMany.mockResolvedValue([]);
+    prismaMock.promotion.findMany.mockResolvedValue([]);
+    prismaMock.customerOrderItem.groupBy.mockResolvedValue([
+      { productId: 2, _sum: { quantity: 4 } },
+      { productId: 1, _sum: { quantity: 3 } },
+      { productId: 3, _sum: { quantity: 3 } },
+    ]);
+
+    const snapshot = await new PrismaStoreRepository().getSnapshot();
+
+    expect(snapshot.products.map((product) => product.id)).toEqual([2, 1, 3]);
   });
 
   it("returns published and unpublished products to the admin", async () => {
@@ -126,8 +208,15 @@ describe("PrismaStoreRepository", () => {
         name: "Опублікована гра",
         categories: [],
         price: 1090,
+        subtitle: "Опис",
+        oldPrice: null,
         color: "#d7ded1",
         ink: "#284f45",
+        art: "forest",
+        minPlayers: 2,
+        maxPlayers: 4,
+        duration: "30",
+        age: "8+",
         badge: "Хіт",
         isPublished: true,
       },
@@ -136,8 +225,15 @@ describe("PrismaStoreRepository", () => {
         name: "Чернетка",
         categories: [{ category: { name: "Сімейні" }, isPrimary: true }],
         price: 990,
+        subtitle: "Опис",
+        oldPrice: null,
         color: "#d7ded1",
         ink: "#284f45",
+        art: "forest",
+        minPlayers: 2,
+        maxPlayers: 4,
+        duration: "30",
+        age: "8+",
         badge: null,
         isPublished: false,
       },
@@ -151,8 +247,15 @@ describe("PrismaStoreRepository", () => {
     ]);
     expect(products[1]).toMatchObject({
       name: "Чернетка",
+      subtitle: "Опис",
       categories: ["Сімейні"],
       primaryCategory: "Сімейні",
+      price: 990,
+      minPlayers: 2,
+      maxPlayers: 4,
+      duration: "30",
+      age: "8+",
+      isPublished: false,
     });
   });
 
@@ -166,27 +269,45 @@ describe("PrismaStoreRepository", () => {
       name: "Нова гра",
       subtitle: "Опис",
       price: 990,
-      oldPrice: null,
+      oldPrice: 1200,
       color: "#d7ded1",
       ink: "#284f45",
       art: "forest",
-      players: "2–4",
+      minPlayers: 2,
+      maxPlayers: 4,
       duration: "30",
       age: "8+",
-      badge: null,
+      badge: "Новинка",
     });
 
     const saved = await new PrismaStoreRepository().saveProduct({
       id: 15,
       name: "Нова гра",
+      subtitle: "Опис",
       categories: ["Сімейні", "Для двох"],
       primaryCategory: "Для двох",
       price: 990,
+      oldPrice: 1200,
       color: "#d7ded1",
       ink: "#284f45",
+      art: "forest",
+      minPlayers: 2,
+      maxPlayers: 4,
+      duration: "30",
+      age: "8+",
+      badge: "Новинка",
       isPublished: true,
     });
 
+    expect(saved).toMatchObject({
+      subtitle: "Опис",
+      oldPrice: 1200,
+      minPlayers: 2,
+      maxPlayers: 4,
+      duration: "30",
+      age: "8+",
+      badge: "Новинка",
+    });
     expect(saved.categories).toEqual(["Сімейні", "Для двох"]);
     expect(saved.primaryCategory).toBe("Для двох");
     expect(prismaMock.$transaction).toHaveBeenCalledOnce();
@@ -207,6 +328,30 @@ describe("PrismaStoreRepository", () => {
     );
   });
 
+  it("updates publication for all selected products atomically", async () => {
+    prismaMock.product.updateMany.mockResolvedValue({ count: 2 });
+
+    await new PrismaStoreRepository().updateProductPublication(
+      [1, 2],
+      true,
+    );
+
+    expect(prismaMock.$transaction).toHaveBeenCalledOnce();
+    expect(prismaMock.product.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: [1, 2] } },
+      data: { isPublished: true },
+    });
+  });
+
+  it("rolls back publication changes when any selected product is missing", async () => {
+    prismaMock.product.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(
+      new PrismaStoreRepository().updateProductPublication([1, 2], true),
+    ).rejects.toThrow("Не всі вибрані товари знайдено");
+    expect(prismaMock.$transaction).toHaveBeenCalledOnce();
+  });
+
   it("creates bulk-saved products as unpublished", async () => {
     prismaMock.category.findMany.mockResolvedValue([]);
     prismaMock.product.upsert.mockResolvedValue({
@@ -218,7 +363,8 @@ describe("PrismaStoreRepository", () => {
       color: "#d7ded1",
       ink: "#284f45",
       art: "forest",
-      players: "2–4",
+      minPlayers: 2,
+      maxPlayers: 4,
       duration: "30",
       age: "8+",
       badge: null,
@@ -245,7 +391,8 @@ describe("PrismaStoreRepository", () => {
         color: "#d7ded1",
         ink: "#284f45",
         art: "forest",
-        players: "2–4",
+        minPlayers: 2,
+        maxPlayers: 4,
         duration: "30",
         age: "8+",
       },
@@ -269,7 +416,8 @@ describe("PrismaStoreRepository", () => {
       color: "#d7ded1",
       ink: "#284f45",
       art: "forest",
-      players: "2–4",
+      minPlayers: 2,
+      maxPlayers: 4,
       duration: "30",
       age: "8+",
       badge: null,
@@ -278,11 +426,19 @@ describe("PrismaStoreRepository", () => {
     const saved = await new PrismaStoreRepository().saveProduct({
       id: 15,
       name: "Нова гра",
+      subtitle: "Додайте опис цієї гри.",
       categories: [],
       primaryCategory: null,
       price: 990,
+      oldPrice: undefined,
       color: "#d7ded1",
       ink: "#284f45",
+      art: "forest",
+      minPlayers: 2,
+      maxPlayers: 4,
+      duration: "30",
+      age: "8+",
+      badge: undefined,
       isPublished: false,
     });
 
@@ -304,11 +460,19 @@ describe("PrismaStoreRepository", () => {
       new PrismaStoreRepository().saveProduct({
         id: 15,
         name: "Нова гра",
+        subtitle: "Додайте опис цієї гри.",
         categories: ["Невідома"],
         primaryCategory: "Невідома",
         price: 990,
+        oldPrice: undefined,
         color: "#d7ded1",
         ink: "#284f45",
+        art: "forest",
+        minPlayers: 2,
+        maxPlayers: 4,
+        duration: "30",
+        age: "8+",
+        badge: undefined,
         isPublished: false,
       }),
     ).rejects.toThrow('Категорію "Невідома" не знайдено.');

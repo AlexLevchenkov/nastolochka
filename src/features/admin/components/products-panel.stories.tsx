@@ -6,11 +6,18 @@ import { ProductsPanel } from "./products-panel";
 const product: AdminProduct = {
   id: 1,
   name: "Каскадія",
+  subtitle: "Маленькі рішення. Велика екосистема.",
   categories: ["Сімейні", "Для двох"],
   primaryCategory: "Сімейні",
   price: 1890,
+  oldPrice: 2100,
   color: "#d7ded1",
   ink: "#284f45",
+  art: "forest",
+  minPlayers: 1,
+  maxPlayers: 4,
+  duration: "30–45",
+  age: "10+",
   badge: "Хіт продажів",
   isPublished: true,
 };
@@ -23,12 +30,15 @@ const meta = {
     categories: ["Сімейні", "Для двох", "Для дітей"],
     query: "",
     category: "Усі категорії",
+    publicationFilter: "all",
     editing: product,
     onSetQuery: fn(),
     onSetCategory: fn(),
+    onSetPublicationFilter: fn(),
     onSetEditing: fn(),
     onSave: fn(),
     onDelete: fn(),
+    onBulkPublicationChange: fn(async () => true),
   },
 } satisfies Meta<typeof ProductsPanel>;
 
@@ -141,5 +151,77 @@ export const PublishesFromTheProductList: Story = {
       ...product,
       isPublished: true,
     });
+  },
+};
+
+export const EditsAllProductDetails: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const section of [
+      "Основне",
+      "Ціна й акція",
+      "Параметри гри",
+      "Оформлення",
+      "Публікація",
+    ]) {
+      await expect(
+        canvas.getByRole("group", { name: section }),
+      ).toBeInTheDocument();
+    }
+
+    const gameDetails = within(
+      canvas.getByRole("group", { name: "Параметри гри" }),
+    );
+    for (const label of [
+      "Мінімум гравців",
+      "Максимум гравців",
+      "Тривалість",
+      "Вік",
+    ]) {
+      await expect(gameDetails.getByLabelText(label)).toBeInTheDocument();
+    }
+
+    for (const label of [
+      "Назва",
+      "Короткий опис",
+      "Ціна, ₴",
+      "Стара ціна, ₴",
+      "Колір обкладинки",
+      "Колір ілюстрації",
+      "Ілюстрація",
+      "Мінімум гравців",
+      "Максимум гравців",
+      "Тривалість",
+      "Вік",
+      "Позначка",
+    ]) {
+      await expect(canvas.getByLabelText(label)).toBeInTheDocument();
+    }
+  },
+};
+
+export const FiltersAndPublishesSelectedProducts: Story = {
+  args: {
+    editing: null,
+    products: [
+      { ...product, isPublished: false },
+      { ...product, id: 2, name: "Опублікована гра", isPublished: true },
+    ],
+    publicationFilter: "unpublished",
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Каскадія")).toBeInTheDocument();
+    await expect(canvas.queryByText("Опублікована гра")).not.toBeInTheDocument();
+    await userEvent.click(
+      canvas.getByRole("checkbox", { name: "Вибрати всі відфільтровані товари" }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Опублікувати вибрані" }),
+    );
+    await expect(args.onBulkPublicationChange).toHaveBeenCalledWith(
+      [product.id],
+      true,
+    );
   },
 };

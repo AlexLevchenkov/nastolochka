@@ -27,7 +27,8 @@ model Product {
   color       String
   ink         String
   art         String
-  players     String
+  minPlayers  Int
+  maxPlayers  Int
   duration    String
   age         String
   badge       String?

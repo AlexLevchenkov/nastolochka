@@ -4,6 +4,7 @@ import type { Category } from "../types";
 import type { Game } from "../types";
 import { hasCategory } from "../category-utils";
 import { GameCard } from "./game-card";
+import { PriceRangeFilter } from "./price-range-filter";
 
 export function CatalogView({
   games,
@@ -13,16 +14,19 @@ export function CatalogView({
   view,
   category,
   sale,
-  players,
+  playerCount,
+  playerCounts,
+  minPrice,
   maxPrice,
+  priceCeiling,
   sort,
   filtersOpen,
   likedIds,
   onChooseCategory,
   onSetCategory,
   onSetSale,
-  onSetPlayers,
-  onSetMaxPrice,
+  onSetPlayerCount,
+  onSetPriceRange,
   onSetSort,
   onToggleFilters,
   onReset,
@@ -37,16 +41,19 @@ export function CatalogView({
   view: "shop" | "categories" | "favorites";
   category: string;
   sale: boolean;
-  players: boolean;
+  playerCount: number | null;
+  playerCounts: number[];
+  minPrice: number;
   maxPrice: number;
+  priceCeiling: number;
   sort: string;
   filtersOpen: boolean;
   likedIds: number[];
   onChooseCategory: (name: string) => void;
   onSetCategory: (name: string) => void;
   onSetSale: (value: boolean) => void;
-  onSetPlayers: (value: boolean) => void;
-  onSetMaxPrice: (value: number) => void;
+  onSetPlayerCount: (value: number | null) => void;
+  onSetPriceRange: (minPrice: number, maxPrice: number) => void;
   onSetSort: (value: string) => void;
   onToggleFilters: () => void;
   onReset: () => void;
@@ -102,7 +109,7 @@ export function CatalogView({
                   onChange={(event) => onSetSort(event.target.value)}
                   className="min-h-11 max-w-[200px] rounded-lg border border-[#ddded3] bg-transparent px-3 text-sm focus-visible:ring-2"
                 >
-                  <option value="popular">За популярністю</option>
+                  <option value="popular">За популярністю (замовлено)</option>
                   <option value="cheap">Спочатку дешевші</option>
                   <option value="expensive">Спочатку дорожчі</option>
                 </select>
@@ -116,13 +123,16 @@ export function CatalogView({
               categories={categoryOptions}
               category={category}
               sale={sale}
-              players={players}
+              playerCount={playerCount}
+              playerCounts={playerCounts}
+              minPrice={minPrice}
               maxPrice={maxPrice}
+              priceCeiling={priceCeiling}
               filtersOpen={filtersOpen}
               onSetCategory={onSetCategory}
               onSetSale={onSetSale}
-              onSetPlayers={onSetPlayers}
-              onSetMaxPrice={onSetMaxPrice}
+              onSetPlayerCount={onSetPlayerCount}
+              onSetPriceRange={onSetPriceRange}
               onReset={onReset}
               onChooseCategory={onChooseCategory}
             />
@@ -236,13 +246,16 @@ function FilterPanel({
   categories,
   category,
   sale,
-  players,
+  playerCount,
+  playerCounts,
+  minPrice,
   maxPrice,
+  priceCeiling,
   filtersOpen,
   onSetCategory,
   onSetSale,
-  onSetPlayers,
-  onSetMaxPrice,
+  onSetPlayerCount,
+  onSetPriceRange,
   onReset,
   onChooseCategory,
 }: {
@@ -250,13 +263,16 @@ function FilterPanel({
   categories: Category[];
   category: string;
   sale: boolean;
-  players: boolean;
+  playerCount: number | null;
+  playerCounts: number[];
+  minPrice: number;
   maxPrice: number;
+  priceCeiling: number;
   filtersOpen: boolean;
   onSetCategory: (name: string) => void;
   onSetSale: (value: boolean) => void;
-  onSetPlayers: (value: boolean) => void;
-  onSetMaxPrice: (value: number) => void;
+  onSetPlayerCount: (value: number | null) => void;
+  onSetPriceRange: (minPrice: number, maxPrice: number) => void;
   onReset: () => void;
   onChooseCategory: (name: string) => void;
 }) {
@@ -305,41 +321,34 @@ function FilterPanel({
           </label>
         ))}
       </fieldset>
-      <fieldset className="min-w-0 border-b border-[#e1e2d8] pb-5">
-        <legend className="w-full min-w-0 max-w-full whitespace-normal pt-5 pb-4 text-sm font-semibold">
-          Ціна, ₴
-        </legend>
-        <div className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm">
-          <span className="min-w-0 rounded-md border border-[#dedfd4] px-3 py-2">0</span>
-          <span>—</span>
-          <output className="min-w-0 rounded-md border border-[#dedfd4] px-3 py-2">
-            {maxPrice}
-          </output>
-        </div>
-        <input
-          aria-label="Максимальна ціна"
-          type="range"
-          min={catalogSettings.minimumPrice}
-          max={catalogSettings.maximumPrice}
-          step={catalogSettings.priceStep}
-          value={maxPrice}
-          onChange={(event) => onSetMaxPrice(Number(event.target.value))}
-          className="block h-5 w-full min-w-0 accent-[#41573f]"
-        />
-      </fieldset>
+      <PriceRangeFilter
+        minPrice={minPrice}
+        maxPrice={maxPrice}
+        priceCeiling={priceCeiling}
+        onChange={onSetPriceRange}
+      />
       <fieldset className="min-w-0 border-b border-[#e1e2d8] pb-5">
         <legend className="w-full min-w-0 max-w-full whitespace-normal pt-5 pb-2 text-sm font-semibold">
           Кількість гравців
         </legend>
-        <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={players}
-            onChange={(event) => onSetPlayers(event.target.checked)}
-            className="accent-[#d77d61] h-4 w-4 shrink-0"
-          />
-          <span className="min-w-0">Для двох гравців</span>
-        </label>
+        {playerCounts.map((count) => (
+          <label
+            key={count}
+            className="flex min-h-10 min-w-0 cursor-pointer items-center gap-2.5 text-sm"
+          >
+            <input
+              type="checkbox"
+              checked={playerCount === count}
+              onChange={() =>
+                onSetPlayerCount(playerCount === count ? null : count)
+              }
+              className="h-4 w-4 shrink-0 accent-[#d77d61]"
+            />
+            <span className="min-w-0">
+              Для {count} {count === 1 ? "гравця" : "гравців"}
+            </span>
+          </label>
+        ))}
       </fieldset>
       <label className="flex min-h-14 items-center gap-2 pt-3 text-sm">
         <input

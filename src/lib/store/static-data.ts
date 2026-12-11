@@ -9,10 +9,6 @@ export const allGamesCategory = {
 
 export const catalogSettings = {
   allCategoryName: allGamesCategory.name,
-  minimumPrice: 500,
-  maximumPrice: 3000,
-  defaultMaximumPrice: 3000,
-  priceStep: 50,
 } as const;
 
 export const adminDefaults = {
@@ -25,7 +21,8 @@ export const newProductDefaults = {
   color: "#d7ded1",
   ink: "#284f45",
   art: "forest",
-  players: "2–4",
+  minPlayers: 2,
+  maxPlayers: 4,
   duration: "30",
   age: "8+",
 } satisfies Omit<Game, "id" | "name" | "categories" | "primaryCategory">;

@@ -67,7 +67,14 @@ function mapPromotion(promotion: {
 
 export class PrismaStoreRepository implements StoreRepository {
   async getSnapshot(): Promise<StoreSnapshot> {
-    const [products, categories, settings, deliveryOptions, promotions] = await Promise.all([
+    const [
+      products,
+      categories,
+      settings,
+      deliveryOptions,
+      promotions,
+      orderedUnits,
+    ] = await Promise.all([
       prisma.product.findMany({
         where: { isPublished: true },
         include: {
@@ -88,31 +95,49 @@ export class PrismaStoreRepository implements StoreRepository {
         where: { enabled: true },
         orderBy: { code: "asc" },
       }),
+      prisma.customerOrderItem.groupBy({
+        by: ["productId"],
+        _sum: { quantity: true },
+      }),
     ]);
 
     if (!settings) {
       throw new Error("Store settings are missing in the database.");
     }
 
+    const orderedUnitsByProduct = new Map(
+      orderedUnits.map(({ productId, _sum }) => [
+        productId,
+        _sum.quantity ?? 0,
+      ]),
+    );
+    const mappedProducts = products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      subtitle: product.subtitle,
+      categories: product.categories.map((assignment) => assignment.category.name),
+      primaryCategory:
+        product.categories.find((assignment) => assignment.isPrimary)?.category
+          .name ?? null,
+      price: product.price,
+      oldPrice: product.oldPrice ?? undefined,
+      color: product.color,
+      ink: product.ink,
+      art: isGameArt(product.art) ? product.art : "forest",
+      minPlayers: product.minPlayers,
+      maxPlayers: product.maxPlayers,
+      duration: product.duration,
+      age: product.age,
+      badge: product.badge ?? undefined,
+    }));
+
     return {
-      products: products.map((product) => ({
-        id: product.id,
-        name: product.name,
-        subtitle: product.subtitle,
-        categories: product.categories.map((assignment) => assignment.category.name),
-        primaryCategory:
-          product.categories.find((assignment) => assignment.isPrimary)?.category
-            .name ?? null,
-        price: product.price,
-        oldPrice: product.oldPrice ?? undefined,
-        color: product.color,
-        ink: product.ink,
-        art: isGameArt(product.art) ? product.art : "forest",
-        players: product.players,
-        duration: product.duration,
-        age: product.age,
-        badge: product.badge ?? undefined,
-      })),
+      products: mappedProducts.sort(
+        (first, second) =>
+          (orderedUnitsByProduct.get(second.id) ?? 0) -
+            (orderedUnitsByProduct.get(first.id) ?? 0) ||
+          first.id - second.id,
+      ),
       categories: categories.map((category) => ({
         name: category.name,
         icon: isCategoryIcon(category.icon) ? category.icon : "grid",
@@ -150,8 +175,15 @@ export class PrismaStoreRepository implements StoreRepository {
         product.categories.find((assignment) => assignment.isPrimary)?.category
           .name ?? null,
       price: product.price,
+      subtitle: product.subtitle,
+      oldPrice: product.oldPrice ?? undefined,
       color: product.color,
       ink: product.ink,
+      art: isGameArt(product.art) ? product.art : "forest",
+      minPlayers: product.minPlayers,
+      maxPlayers: product.maxPlayers,
+      duration: product.duration,
+      age: product.age,
       badge: product.badge ?? undefined,
       isPublished: product.isPublished,
     }));
@@ -250,27 +282,46 @@ export class PrismaStoreRepository implements StoreRepository {
   }
 
   async saveProduct(product: AdminProduct): Promise<Game> {
+    const data = {
+      name: product.name,
+      subtitle: product.subtitle,
+      price: product.price,
+      oldPrice: product.oldPrice ?? null,
+      color: product.color,
+      ink: product.ink,
+      art: product.art,
+      minPlayers: product.minPlayers,
+      maxPlayers: product.maxPlayers,
+      duration: product.duration,
+      age: product.age,
+      badge: product.badge ?? null,
+      isPublished: product.isPublished,
+    };
     return this.persistProduct(
       { ...newProductDefaults, ...product },
+      data,
       {
-        name: product.name,
-        price: product.price,
-        color: product.color,
-        ink: product.ink,
-        badge: product.badge,
-        isPublished: product.isPublished,
-      },
-      {
-        ...newProductDefaults,
         id: product.id,
-        name: product.name,
-        price: product.price,
-        color: product.color,
-        ink: product.ink,
-        badge: product.badge,
-        isPublished: product.isPublished,
+        ...data,
       },
     );
+  }
+
+  async updateProductPublication(
+    ids: number[],
+    isPublished: boolean,
+  ): Promise<void> {
+    await prisma.$transaction(async (transaction) => {
+      const result = await transaction.product.updateMany({
+        where: { id: { in: ids } },
+        data: { isPublished },
+      });
+      if (result.count !== ids.length) {
+        throw new StoreEntityNotFoundError(
+          "Не всі вибрані товари знайдено; статус не змінено.",
+        );
+      }
+    });
   }
 
   async deleteProduct(id: number): Promise<void> {
@@ -336,7 +387,8 @@ export class PrismaStoreRepository implements StoreRepository {
         color: product.color,
         ink: product.ink,
         art: product.art,
-        players: product.players,
+        minPlayers: product.minPlayers,
+        maxPlayers: product.maxPlayers,
         duration: product.duration,
         age: product.age,
         badge: product.badge,
@@ -350,7 +402,8 @@ export class PrismaStoreRepository implements StoreRepository {
         color: product.color,
         ink: product.ink,
         art: product.art,
-        players: product.players,
+        minPlayers: product.minPlayers,
+        maxPlayers: product.maxPlayers,
         duration: product.duration,
         age: product.age,
         badge: product.badge,
@@ -441,7 +494,8 @@ export class PrismaStoreRepository implements StoreRepository {
       color: saved.color,
       ink: saved.ink,
       art: isGameArt(saved.art) ? saved.art : "forest",
-      players: saved.players,
+      minPlayers: saved.minPlayers,
+      maxPlayers: saved.maxPlayers,
       duration: saved.duration,
       age: saved.age,
       badge: saved.badge ?? undefined,
